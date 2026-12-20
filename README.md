@@ -16,7 +16,8 @@ Choose a map, then select **Units** to place a formation or **Vision** to check 
 
 - Inspect terrain on 23 maps, measure distances and draw elevation profiles.
 - Place units on either team and compare estimated ground, light AA and heavy AA coverage. Select a unit to highlight its range.
-- On 16 maps, compare damage received with firing locations. Each highlighted building or 40 m outdoor cell appears in at least five matches for that view. Both sides are combined.
+- See where units took hits, where shots came from and where the most value was lost. Separate maps show where artillery, mortar vehicles and long-range SAMs usually parked. Point at or tap a spot for the number of matches behind it. Areas with fewer than five matches stay blank, and maps with few matches have little or no data.
 - Open a compatible replay ZIP locally to review a match. No replays are bundled.
+- Run **Replay audit** on an open replay to find moments worth watching. [How to use it](docs/README.md#replay-audit). Findings are reasons to watch the replay, never proof of cheating. A clean result does not prove fair play. Do not use it to accuse or harass anyone.
 
 See the [viewer guide](docs/README.md) for controls and limitations.
