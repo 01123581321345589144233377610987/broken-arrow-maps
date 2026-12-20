@@ -12,13 +12,16 @@ Keep plan files private if you include sensitive information.
 Open replay reads one original match ZIP at a time. The viewer supports replay
 format version 1 across several game versions. Play or drag to a time, tap a
 unit or jump to an event. Drag a dot or name to try a move while the match plays.
-Hollow dots mark original positions. Reset all moves restores recorded locations.
-Use **All players** to pick a team slot and isolate its units, events and heat.
+Drop the unit back on its hollow dot or choose **Follow recording** to resume its path.
+**Reset all moves** restores all recorded locations.
+Use **Highlight players** to check one or more team slots. **Only checked**
+isolates their units, events and heat.
 Passengers appear on foot when the recording supplies their unload position.
 The Buildings layer includes industrial structures and cooling towers.
 Sight uses their sampled heights. Some footprints are inferred from terrain
 data and have no garrison or destruction controls.
-Wide views show simplified NATO-style symbols based on the equipped variant.
+Grouped NATO symbols show the most common roles and a total for each group.
+Tap a group for its unit list or choose **Zoom** to separate its members.
 Light AA emphasizes short-range air defenses and helicopters. Heavy AA emphasizes
 SAMs, fixed-wing aircraft and drones at both altitudes. Other markers stay selectable.
 SF marks special operations. Crosshairs mark snipers. Select for name and role.
@@ -32,8 +35,10 @@ Select a radar unit to inspect recorded switches or override them locally. SAM
 missile counts use launch events and recorded inventory when available. At zero,
 attack disappears. Recharge adds a local refill at the playhead. Use recorded
 clears that unit's refills. Closing the match discards changes.
-Vision shows the same placements as Units. Drag a marker to move a unit on both
-tabs. Tap empty terrain to place a separate sight probe, then pin a target.
+Choose **Vision** beside Pan to pause playback and check a sight line. Tap
+the observer and target to see the distance and any obstruction. Choose
+**Clear** to start over or **Options** for detailed settings. Vision also
+shows the same placements as Units when planning.
 Ground, Light AA and Heavy AA share the same symbols and team filters. Choose
 a named probe to check its weapons, radar or helicopter height when available.
 Generic optics measure sight only. Missiles ready simulates a loaded launcher.
@@ -50,11 +55,15 @@ estimates. Analyze snapshot creates a temporary editable copy. Return discards e
 Close clears the session and restores your plan. Plan and image exports are disabled
 during playback and analysis. No match files are included or uploaded.
 
-Use the cloud tool to place smoke, remove individual clouds or advance their age.
+Use **Smoke** to place a cloud at the current time. **Erase one** removes
+recorded or added smoke. **Restore last cloud** reverses the last removal.
+In **Sketches & distances**, select a cloud to revisit its time or restore
+deleted clouds individually or together. These changes last until you close
+the match. When planning, use the age slider to advance the clouds.
 The listed sizes are radii. Smoke affects optical coverage and shared direct fire.
 Radar is unchanged. Local playback infers smoke from ability counts and smoke rounds.
 Cloud positions, flight times, opacity and fading are estimates. Analyze snapshot
-copies active smoke when the Smoke option is checked.
+copies active clouds from enabled layers.
 
 The coverage analysis counts displayed units using their selected target profiles.
 Zero coverage is a sample estimate. Check specific contacts with the Units tool.

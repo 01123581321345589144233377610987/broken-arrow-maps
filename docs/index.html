@@ -389,12 +389,17 @@ body.formation-on:has(#fAddControls[hidden]) #chart{height:clamp(410px,calc(100d
   <button data-mode="arrow" data-icon="arrow" title="Draw an arrow" aria-label="Draw an arrow"><span aria-hidden="true">Arrow</span></button>
   <button data-mode="polygon" data-icon="polygon" title="Draw a polygon" aria-label="Draw a polygon"><span aria-hidden="true">Polygon</span></button>
  </div>
+ <div id="vQuick" hidden>
+  <span id="vQuickText" role="status">Tap observer</span>
+  <button id="vOptions" aria-controls="visionPanel" aria-expanded="false">Options</button>
+ </div>
  <div id="drawingHint" hidden><span></span>
   <div id="smokeTools" hidden>
    <label>Smoke <select id="smokeKind" aria-label="Smoke preset"></select></label>
    <div><label><input id="smokeOn" type="checkbox" checked> Enabled</label>
     <button id="smokeErase" aria-pressed="false">Erase one</button><button id="smokeClear">Clear</button></div>
-   <label>Age <input id="smokeAge" type="range" min="0" max="60" value="0"><output id="smokeTime">0 s</output></label>
+   <button id="smokeUndo" hidden>Restore last cloud</button>
+   <label id="smokeAgeRow">Age <input id="smokeAge" type="range" min="0" max="60" value="0"><output id="smokeTime">0 s</output></label>
    <span id="smokeSummary"></span>
   </div>
   <button id="finishDrawing">Finish</button><button id="cancelDrawing" aria-label="Cancel tool">×</button></div>
@@ -432,7 +437,7 @@ main input[type=checkbox],main #formationPanel input[type=checkbox]{width:15px;h
 #frame{grid-column:2;grid-row:2;background:#c6d6da;min-width:0}
 #mapControls[hidden]+#frame{grid-column:1/-1}
 body main #frame svg#chart,body.formation-on:has(#fAddControls[hidden]) main #frame svg#chart,body main #mapControls[hidden]+#frame svg#chart{height:100%;min-height:0;max-height:none;background:#c6d6da}
-.controls{padding:10px;gap:4px;display:grid;grid-template-columns:repeat(3,1fr);position:sticky;top:0;background:#fff;z-index:3;border-bottom:1px solid var(--edge)}
+.controls{padding:10px;gap:4px;display:grid;grid-template-columns:repeat(2,1fr);position:sticky;top:0;background:#fff;z-index:3;border-bottom:1px solid var(--edge)}
 main .controls button{border-color:transparent;background:#eef3f4;font-weight:650;color:#475e68;padding:6px}
 main .controls button[aria-pressed=true]{background:var(--teal);color:white}
 .sheet,main #formationPanel,main #visionPanel{margin:10px;background:#fff;padding:13px;border:1px solid var(--edge);border-radius:10px;box-shadow:0 1px 3px #23344108}
@@ -460,6 +465,11 @@ main .controls button[aria-pressed=true]{background:var(--teal);color:white}
 #ink{width:34px;height:26px;border:none;background:none}
 #featureList>div{margin-top:7px}
 #featureList button:first-child{flex:1;text-align:left;border:none;background:var(--soft);font-variant-numeric:tabular-nums}
+#featureList .cloudRow button:first-child{border-left:4px solid #08796d;padding:6px 8px}
+#featureList .cloudRow small{display:block;font-size:11px;color:#436170;margin-top:2px}
+#featureList #removedClouds{border-top:1px solid var(--edge);padding-top:8px;font-weight:650}
+#featureList :is(#removedClouds,[id^="removedCloud-"]){justify-content:space-between;font-size:12px}
+#smokeUndo{width:100%;margin-bottom:6px;color:#075d58;background:#e6f6f2}
 #fToolbar .line,#fAddControls:not([hidden]){display:flex;flex-wrap:wrap;gap:6px}
 #formationPanel #fAddControls{width:100%}
 #fAddControls :is(#fModel,#fSearch,#fKind),#formationPanel #fTarget,#visionPanel .vrow :is(input[type=search],select){width:100%;max-width:100%;min-width:0}
@@ -480,6 +490,12 @@ main #formationPanel #fRoster button{border-left-color:var(--team)}
 #fSelected #fRemove{color:#ad2946;margin-left:auto}
 #fSelected #fInfo{font-weight:600;line-height:1.6}
 #formationPanel #fStatus{overflow-wrap:anywhere;margin:4px 0}
+main #visionPanel.quickSight{display:none}
+#toolRail #visionToggle[aria-pressed=false]:not(:hover){background:white}
+#vQuick{position:absolute;z-index:3;display:flex;align-items:center;gap:5px;left:var(--hint-left);top:var(--rail-gap);max-width:calc(100% - var(--hint-left) - 52px);border-radius:8px;padding:5px;background:white;box-shadow:var(--shadow);font-size:13px}
+#vQuickText{padding:0 5px;color:#124e4a;font-weight:600}
+#vQuick button{padding:4px 7px}
+#vOptions[aria-expanded=true]{background:#0a7069;color:white}
 #visionPanel .vrow label{display:grid;flex:1 1 100%;min-width:0;gap:4px}
 #visionPanel .modes{flex-wrap:wrap}
 #vPlaced{margin:0 0 12px;border-bottom:1px solid var(--edge);padding-bottom:10px}
@@ -524,7 +540,7 @@ main #formationPanel #fRoster button{border-left-color:var(--team)}
 #smokeSummary{display:block;margin-top:4px;color:#46616c}
 #smokeErase[aria-pressed=true]{background:#983841;color:white}
 #drawingHint:has(#smokeTools:not([hidden])){align-items:flex-start}
-body.inMatch:not(.inModel) #smokeTool{display:none}
+body.inMatch:not(.inModel) #drawingHint:has(#smokeTools:not([hidden])){max-height:calc(100% - 16px)}
 #viewTools{top:104px;right:15px;padding:3px;display:grid;gap:3px}
 #viewTools button{display:grid;place-items:center;margin:0}
 #tools{padding:3px}
@@ -579,7 +595,7 @@ footer{padding:6px 14px;background:#fff;border-top:1px solid #d1dcdf;font-size:1
  #heatReadout{width:100%;line-height:1.25;min-height:2.5em;font-size:12px;text-wrap:balance}
  #frame{--rail-gap:6px;--rail-bottom:44px;--hint-left:72px}
  #toolRail{gap:0;padding:2px}
- #toolRail button,#toolRail #ruler{width:54px;height:42px;font-size:12px}
+ #toolRail button,#toolRail #ruler{width:54px;height:40px;font-size:12px}
  #tools button,#viewTools button{min-height:29px;height:30px;width:30px}
  #tools,#viewTools{right:6px;top:6px}#viewTools{top:81px}
  #drawingHint,#rulerBox{max-width:calc(100% - var(--hint-left) - 50px)}
@@ -690,13 +706,26 @@ body.inModel #mAudit,body.inModel #auditNotice{display:none}
 </style>
 
   <div id="matchOptions" hidden>
+   <div id="mEdits" hidden>
+    <strong id="mMoveNote"></strong>
+    <div class="matchHead"><button id="mRestore">Follow recording</button><button id="mRestoreAll">Reset all moves</button></div>
+   </div>
    <div class="matchHead">
-    <select id="mPlayer" aria-label="Select player" title="Show one player by team and slot"></select>
+    <strong>Show teams</strong>
     <label class="teamA"><input id="mBlue" type="checkbox" checked> Blue · A</label>
     <label class="teamB"><input id="mRed" type="checkbox" checked> Red · B</label>
    </div>
+   <details id="mPlayers" hidden>
+    <summary id="mPlayerSummary">Highlight players</summary>
+    <div id="mPlayer" role="group" aria-label="Highlight players"></div>
+    <div class="matchHead"><label><input id="mOnly" type="checkbox">Only checked</label><button id="mResetPlayers" type="button">Clear</button></div>
+   </details>
    <div class="matchFields">
     <label class="setting">Markers<select id="mMarkers"><option value="auto">Auto · by zoom</option><option value="symbols">NATO-style symbols</option><option value="names">Unit names</option><option value="dots">Dots only</option></select></label>
+    <div id="mGroupHint" hidden>
+     <div class="matchHead"><strong>In view</strong><strong class="teamA" id="mInBlue"></strong><strong class="teamB" id="mInRed"></strong></div>
+     <p>Group totals turn white at 5 units. Icons show the top roles. Tap for the full list.</p>
+    </div>
     <div id="mLayers" role="group" aria-label="Coverage layer">
      <button id="mGround" aria-pressed="true">Ground</button>
      <button id="mLight" aria-pressed="false">Light AA</button>
@@ -710,8 +739,9 @@ body.inModel #mAudit,body.inModel #auditNotice{display:none}
     <label class="matchHead" title="Estimated from opposing units on this layer, including terrain and target stealth"><input id="mEyes" type="checkbox" checked><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 7Q9 -4 17 7Q9 18 1 7Z" fill="#ffdc39" stroke="#252417"/><circle cx="9" cy="7" r="3" fill="#252417"/></svg>Detected <span id="mDetected"></span></label>
     <div class="matchGrid">
     <label><input id="mCombat" type="checkbox" checked> Damage</label>
-    <label><input id="mSmoke" type="checkbox" checked> Smoke ≈ <span id="mSmokeCount"></span></label>
+    <label title="Smoke estimated from recorded events"><input id="mSmoke" type="checkbox" checked> Smoke ≈ <span id="mSmokeCount"></span></label>
     </div>
+    <button type="button" id="mAddedSmoke" hidden></button>
     <p id="mCoverageNote"></p>
    </div>
    <div id="mSelection" class="matchHead" hidden><p id="mUnit"></p><button id="mClear">Deselect</button></div>
@@ -736,7 +766,6 @@ body.inModel #mAudit,body.inModel #auditNotice{display:none}
    </div>
    <div class="matchHead"><button id="mModel">Analyze snapshot</button></div>
    <p id="mModelNote"></p>
-   <div id="mEdits" hidden><button id="mRestore">Reset unit</button> <button id="mRestoreAll">Reset all moves</button></div>
     <details id="mKey"><summary>Symbol key</summary><div id="mSymbols"></div><p>Symbols follow the equipped variant when known. SF marks special operations. Select a unit for its name and role.</p></details>
    </details>
    <p id="mLegend"><i></i> Yellow pulse = HP lost · × = unit loss</p>
@@ -750,7 +779,8 @@ body.inModel #mAudit,body.inModel #auditNotice{display:none}
     <p>Light tint shows modeled vision and dark tint shows attack. Select a unit to bring its coverage forward. Deselect gives the teams equal emphasis. Auto uses a standard ×1 target by role. Playback estimates each unit's own coverage and refines it on pause. Analyze snapshot supports team spotting, actual opposing profiles and scenario edits.</p>
     <p>VP rings show current ground presence. Gold means both teams. VP jumps sample both teams every five seconds or at checkpoints. The purple front estimates equal proximity within 2 km of both teams. Neither represents recorded control. Heat uses relative intensity and the selected window.</p>
     <p>Analysis uses estimated loadouts, aircraft heights, radar and terrain. Gold eyes show modeled spotting. Return discards edits. Close restores the plan. Files stay in this browser session and exports are disabled.</p>
-    <p>Smoke is estimated from charge changes at the unit and smoke rounds at their aim points. Flight time, position and fade may differ. Both teams’ clouds affect sight even when one team is hidden. Turn Smoke off before analysis to compare clear conditions.</p>
+    <p>Smoke ≈ controls clouds estimated from recorded charge changes and smoke rounds. Flight time, position and fade may differ. Both teams’ clouds affect sight even when one team is hidden.</p>
+    <p>Smoke adds a cloud at the current time. Added clouds have a solid teal edge and recorded clouds have a dashed edge. Erase one works on both. Restore last cloud undoes a deletion. Sketches &amp; distances lists deleted smoke for individual restoration. Closing discards edits.</p>
    </details>
   </div>
  </section>
@@ -778,7 +808,20 @@ body.inModel #mAudit,body.inModel #auditNotice{display:none}
 #mMore[open]>summary{margin-bottom:6px}
 #mSelection button{flex:none}
 #matchOptions{padding-top:6px}
-#mPlayer{min-width:0;flex:1}
+#mPlayers summary{cursor:pointer;font-weight:650;color:#135952;padding:4px 0}
+#mPlayer>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:5px 0}
+#mPlayer label{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;min-height:29px;background:#eef4fa;border-radius:5px;font-weight:650}
+#mPlayer .teamB label{background:#fff1ee}
+#mPlayer input{accent-color:currentColor;color:inherit}
+#mPlayer label:has(:checked){box-shadow:inset 0 0 0 2px currentColor}
+#mGroupHint{font-size:12px;color:#315465}
+#mRoster{position:absolute;z-index:9;max-width:calc(100% - 12px);width:264px;border-radius:10px;background:#fff;color:#163839;box-shadow:0 4px 22px #102f4266;overflow:auto;overscroll-behavior:contain;font:13px system-ui}
+#mRoster>div{position:sticky;top:0;background:#153842;color:white;display:flex;align-items:center;gap:6px;padding:6px 8px}
+#mRoster strong{flex:1}
+#mRoster button{font:inherit;min-height:30px;padding:5px 7px}
+#mRoster>button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid #dde8e8;background:white;color:#173d41}
+#mRoster>button:hover,#mRoster>button:focus{background:#e4f4f3}
+#mRoster img{box-sizing:content-box;width:25px;height:15px;object-fit:contain;border-radius:4px;padding:4px}
 #matchOptions>.matchHead label{white-space:nowrap}
 #matchOptions .matchFields{border-bottom:none;margin-bottom:0}
 #matchPane #mCoverageNote:empty{display:none}
@@ -817,7 +860,10 @@ body.inMatch:has(#auditNotice:not([hidden])) #scale{bottom:145px}
 .matchFields label+label i{background:linear-gradient(90deg,#1454b9 50%,#ad1c37 50%)}
 #mLegend i{border:2px solid #efaa13;background:none;border-radius:50%;width:10px;height:10px}
 #matchPane #mUnit{font-weight:650;color:#173e48}
-#mEdits{padding:6px 0}
+#matchPane #mAddedSmoke{width:100%;background:#e6f6f2;color:#065d56;border-color:#a2d4cb}
+#mEdits{padding:8px;background:#e6f6f2;border-radius:7px;margin:6px 0}
+#mMoveNote{display:block;margin-bottom:5px}
+#matchPane #mRestore{background:#087164;color:white}
 #matchCoverage{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
 #chart[data-move-unit]{cursor:grabbing}
 #matchPane details{margin-top:8px;font-size:12px}
@@ -842,6 +888,7 @@ body.inMatch #scale{bottom:100px}
 body.inMatch #profilePanel{bottom:96px}
 body.inMatch #countLegend{bottom:74px}
 body.inMatch:not(.inModel) #placeUnit,body.inMatch:not(.inModel) .controls{display:none}
+body.inMatch.vision-on:not(.inModel) #matchCoverage{visibility:hidden}
 body.inModel #matchOptions,body.inModel #matchStatus,body.inModel #mTrack,body.inModel #matchBar .matchHead>:not(#mReturn,#mTime){display:none}
 @media(max-width:600px){
  #matchBar{bottom:6px;padding:5px 7px;width:calc(100% - 12px);font-size:11px}
@@ -851,6 +898,41 @@ body.inModel #matchOptions,body.inModel #matchStatus,body.inModel #mTrack,body.i
  body.inMatch #frame{--rail-bottom:110px}
  body.inMatch:has(#auditNotice:not([hidden])) #frame{--rail-bottom:170px}
  body.inMatch:has(#auditNotice:not([hidden])) #scale{bottom:126px}
+}
+/* In the icon viewer, reserve space for controls so they don't push moving
+   groups across the map. Canvas, SVG and roster share one coordinate frame. */
+body.inMatch:not(.inModel) #frame:has(#mRoster){
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-rows:auto minmax(0,1fr) auto;
+ background:white;container-type:inline-size;
+ & :is(#chart,#matchOverlay,#matchCoverage,#mRoster,#drawingHint,#vQuick,#rulerBox,#gisMessage,#profilePanel,#countLegend){grid-area:2/1/3/-1}
+ & :is(#toolRail,#tools,#viewTools,#scale,#matchBar){position:static;transform:none;border-radius:0;box-shadow:none}
+ & :is(#toolRail,#tools,#viewTools){display:flex;max-height:none;align-items:center;padding:4px;gap:2px;grid-row:1}
+ & #toolRail{grid-column:1;min-width:0}
+ & #toolRail button{flex-direction:row;gap:5px;height:32px;width:auto;padding:0 8px;flex-shrink:0}
+ & #scale{grid-area:1/2;align-self:center;background:transparent;color:#24485b;white-space:nowrap}
+ & #bar{border-color:#24485b}
+ & #tools{grid-column:3}
+ & #viewTools{grid-column:4}
+ & #matchBar{grid-area:3/1/4/-1;width:100%;background:#112f3e}
+ & #profilePanel{bottom:8px}
+ & #vQuick,& #drawingHint:has(#smokeTools:not([hidden])){top:8px;left:8px;max-width:calc(100% - 16px)}
+ & #smokeKind{max-width:210px}
+}
+@container (min-width:680px){
+ #frame #matchBar{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;column-gap:16px}
+ #frame #auditNotice{grid-column:1/-1}
+ #frame #mTrack{margin:0}
+ #frame #mTime{min-width:115px}
+}
+@container (max-width:910px){
+ body.inMatch:not(.inModel) #frame:has(#mRoster) #toolRail button{justify-content:center;width:34px;padding:0}
+ #frame #toolRail button span{display:none}
+}
+@container (max-width:620px){
+ body.inMatch:not(.inModel) #frame:has(#mRoster) #scale{position:absolute;grid-area:2/1/3/-1;bottom:5px;left:5px;background:#102d2bd9;color:white;border-radius:5px;align-self:auto}
+ body.inMatch:not(.inModel) #frame:has(#mRoster) #bar{border-color:white}
+ body.inMatch:not(.inModel) #frame:has(#mRoster) :is(#toolRail,#tools,#viewTools){padding:2px;gap:0}
+ body.inMatch:not(.inModel) #frame:has(#mRoster) #toolRail button{width:clamp(25px,calc((100cqw - 132px)/8),34px)}
 }
 </style>
 <script id="auditReader" type="text/plain">// Appended to matchReader only when a user requests an audit.
@@ -2928,6 +3010,11 @@ const vision = (() => {
  const {tile,index,buildingAt,groundAt,endpoint,surfaceAt,sightBudget,trace,airTrace}=terrainSight;
  const panel=el('visionPanel'), toggle=el('visionToggle'), layer=el('visionLayer');
  const status=el('visionStatus'), observer=el('vObserver'), target=el('vTarget');
+ function report(detail,brief=detail){
+  status.textContent=detail;
+  const quick=el('vQuickText');
+  if(quick&&quick.textContent!==brief)quick.textContent=brief;
+ }
  const move=el('vMove'), clear=el('vClear'), stats=el('vStats');
  const allBuildings=el('vAll'), atObserver=el('vBuilding'), atTarget=el('vTargetBuilding'), blocker=el('vBlockBuilding');
  const metres=u=>Math.round(u*2).toLocaleString('en-US')+' m';
@@ -3124,9 +3211,9 @@ const vision = (() => {
  }
  function load(){
   const ticket=++loading;
-  status.textContent='Loading terrain for vision…';
+  report('Loading terrain for vision…');
   const fail=()=>{
-   if(ticket===loading)status.textContent='Vision unavailable. Check the map files and use a browser with gzip support.';
+   if(ticket===loading)report('Vision unavailable. Check the map files and use a browser with gzip support.','Vision unavailable');
    if(ticket===loading&&formation?.active())formation.error(status.textContent);
   };
   async function useGrid(pack){
@@ -3150,7 +3237,7 @@ const vision = (() => {
   move.setAttribute('aria-pressed',on);
   move.textContent=on?'Stop live':'Live move';
   probe=null;
-  if(grid&&!origin)status.textContent=on?'Move over the map or drag to position the observer.':'Click or tap the map to place an observer.';
+  if(grid&&!origin)report(on?'Move over the map or drag to position the observer.':'Click or tap the map to place an observer.',on?'Move observer':'Tap observer');
   draw();
  }
  function cancelMotion(){
@@ -3203,7 +3290,7 @@ const vision = (() => {
   selectSite(blocker,0);
   if(!target.length){
    layer.replaceChildren();stats.textContent='';
-   if(grid)status.textContent='Choose a target to show coverage.';
+   if(grid)report('Choose a target to show coverage.','Choose a target in Options');
    return;
   }
   if(!origin){
@@ -3302,13 +3389,13 @@ const vision = (() => {
     (result.smoke?' · Smoke path ≈ '+metres(result.smoke):'')+
     ' · Cost '+metres(cost)+' / '+metres(budget)+(budget<range?' in cover':'');
    const sightInfo=!airborne()?'':group()==='air'&&!mask.checked?'Blocking off · ':block?'':'Clear sight · ';
-   status.textContent=metres(length)+' · '+sightInfo+reason+
+   report(metres(length)+' · '+sightInfo+reason+
     (airborne()&&block&&length>range?' · '+outside:'')+describe(b,'Target')+
-    ' · Target ground '+groundAt(b.x,b.z).toFixed(1)+' u';
-  }else status.textContent=placing?'Live preview · Click to fix the observer or stop moving.':
+    ' · Target ground '+groundAt(b.x,b.z).toFixed(1)+' u',metres(length)+' · '+reason.split(' · ')[0]);
+  }else report(placing?'Live preview · Click to fix the observer or stop moving.':
     group()==='air'&&mask.checked&&surfaceAt(index(a.x,a.z))>groundAt(a.x,a.z)+cfg.caster_height_u?'Check placement · A structure may block the launcher.':
     airborne()?'Point to check AA sight or tap to pin the aircraft.':
-    'Point to inspect a target or tap to pin it.';
+    'Point to inspect a target or tap to pin it.',placing?'Tap to fix observer':'Tap target');
   const rings=el('vFire').checked?[reach,minimum].filter(d=>d>altitude).map(d=>
    '<circle cx="'+a.x+'" cy="'+(height-a.z)+'" r="'+projected(d)+'" fill="none" stroke="#cb5600"'+stroke+'/>').join(''):'';
   layer.lastElementChild.innerHTML=rings+(el('vSight').checked?'<circle cx="'+a.x+'" cy="'+(height-a.z)+'" r="'+(airborne()?projected(range):range)+'" fill="none" stroke="#133d46" stroke-dasharray="5 4"'+stroke+'/>':'')+marks+
@@ -3603,6 +3690,249 @@ formation=((redrawProbe)=>{
   light:'Light AA',sam:'SAM',high:'High drone',sead:'SEAD aircraft'};
  const heavyClass=k=>['sam','high','sead'].includes(k);
  const colors={blue:'#1857a6',red:'#b92e40'};
+ const gameIcons=(()=>{
+  // Singles use the normal symbol renderer. Groups and rosters share a
+ // small white version of the same role glyph on a team-coloured badge.
+ const markerLabel='Grouped NATO symbols',markerHint='Select a group to inspect its units or zoom in.';
+ const symbols=new Map();
+ for(const [name,roles,path,fill] of glyphs){
+  const tile=document.createElement('canvas');
+  tile.width=88;tile.height=64;
+  const c=tile.getContext('2d');
+  c.translate(44,32);c.scale(4,4);
+  c.strokeStyle=c.fillStyle='white';c.lineWidth=1.5;c.lineCap=c.lineJoin='round';
+  c.strokeRect(-10,-7,20,14);
+  if(fill)c.fill(new Path2D(path));else c.stroke(new Path2D(path));
+  const img=new Image();
+  img.src=tile.toDataURL();
+  symbols.set(name,img);
+  for(const role of roles)symbols.set(role,img);
+ }
+ function get(code,role){
+  if(role!=null)return symbols.get(role)||symbols.get('Other');
+ }
+
+ function enable(menu,key){
+  menu.add(new Option(markerLabel,'game'),2);
+  menu.value='game';
+  key.querySelector('summary').textContent='NATO symbol key';
+  menu.title=markerHint;
+ }
+ function svg(img,team){
+  return '<g data-game-icon=""><rect x="-15" y="-10" width="30" height="20" rx="4" fill="'+colors[team]+'" stroke="white" stroke-width="2"/>'+
+   '<image href="'+img.getAttribute('src')+'" x="-13" y="-8" width="26" height="16"/></g>';
+ }
+ function stamp(c,img,x,width,height){
+  if(!img)return;
+  const s=Math.min(width/img.naturalWidth,height/img.naturalHeight);
+  const w=img.naturalWidth*s,h=img.naturalHeight*s;
+  c.imageSmoothingQuality='high';
+  c.drawImage(img,x-w/2,-h/2,w,h);
+ }
+ function canvas(c,img,team,x,y,focus){
+  c.save();c.translate(Math.round(x),Math.round(y));
+  c.beginPath();c.roundRect(-15,-10,30,20,4);
+  if(focus){c.strokeStyle='#142d33';c.lineWidth=6;c.stroke()}
+  c.fillStyle=colors[team];c.fill();
+  c.strokeStyle='white';c.lineWidth=focus?3:2;c.stroke();
+  stamp(c,img,0,26,16);
+  c.restore();
+ }
+ // Merge mutual nearest neighbours by the span of their combined map bounds.
+ // A merge can only increase that span. Cutting at a smaller span therefore
+ // splits existing groups without moving a unit to a neighbouring group.
+ function clusters(points){
+  const limit=(clamp(14/scale+13,17,94)/scale)**2;
+  const rows=points.map(p=>{
+   const {x,z}=p.u?.pos||p;
+   return {l:x,r:x,t:z,b:z,items:[p]};
+  });
+  const chain=[],result=[];
+  while(rows.length){
+   const a=chain.at(-1)||rows[0];
+   if(!chain.length)chain.push(a);
+   let nearest,distance=limit;
+   for(const b of rows){
+    if(b===a)continue;
+    const dx=Math.max(a.r,b.r)-Math.min(a.l,b.l);
+    const dy=Math.max(a.b,b.b)-Math.min(a.t,b.t);
+    const d=dx*dx+(dy/.74)**2;
+    if(d<distance){nearest=b;distance=d}
+   }
+   if(nearest&&nearest!==chain.at(-2)){chain.push(nearest);continue}
+   rows.splice(rows.indexOf(a),1);chain.pop();
+   if(!nearest){result.push(a.items);continue}
+   const b=chain.pop();
+   b.l=Math.min(a.l,b.l);b.r=Math.max(a.r,b.r);
+   b.t=Math.min(a.t,b.t);b.b=Math.max(a.b,b.b);
+   b.items.push(...a.items);
+  }
+  return result;
+ }
+ function group(points){
+  const buckets=new Map(),groups=[];
+  for(const p of points){
+   if(p.solo){groups.push([p]);continue}
+   const key=[p.team,p.opacity,p.highlight].join('/');
+   if(!buckets.has(key))buckets.set(key,[]);
+   buckets.get(key).push(p);
+  }
+  for(const bucket of buckets.values())groups.push(...clusters(bucket));
+  // Clip after grouping. A unit crossing the edge must not reshuffle its neighbours.
+  const w=chart.clientWidth,h=chart.clientHeight;
+  return groups.map(g=>g.filter(p=>p.sx>=0&&p.sy>=0&&p.sx<=w&&p.sy<=h))
+   .filter(g=>g.length).map(members=>{
+   members.sort((a,b)=>a.id-b.id);
+   const n=members.length;
+   if(n===1)return members[0];
+   const roles=new Map();
+   let sx=0,sy=0;
+   for(const p of members){
+    sx+=p.sx;sy+=p.sy;
+    if(!roles.has(p.role))roles.set(p.role,[]);
+    roles.get(p.role).push(p);
+   }
+   const icons=[...roles.values()].sort((a,b)=>b.length-a.length).slice(0,2).map(r=>r[0]);
+   const countWidth=(n>=5?21:18)+9*(String(n).length-1);
+   const width=icons.length*23+6+countWidth;
+   return {...members[0],members,icons,width,countWidth,sx:sx/n,sy:sy/n,spotted:members.some(p=>p.spotted)};
+  });
+ }
+ // Resolve nearby overlaps together. Both labels share the displacement,
+ // so gaining one member doesn't give a group priority over its neighbours.
+ function arrange(markers,w,h,blocked){
+  const boxes=markers.map(p=>({
+   p,x:p.sx,y:p.sy,a:p.nameWidth?p.nameWidth/2:p.members?p.width/2+1:16,
+   b:p.nameWidth?13:p.members?12:11
+  }));
+  const bounds=q=>{
+   q.x=clamp(q.x,q.a+3,w-q.a-3);
+   q.y=clamp(q.y,q.b+3,h-q.b-3);
+  };
+  for(const q of boxes)bounds(q);
+  for(let pass=0;pass<10;pass++){
+   let changed=false;
+   for(let i=0;i<boxes.length;i++){
+    const q=boxes[i];
+    for(let j=0;j<i;j++){
+     const r=boxes[j],dx=q.x-r.x,dy=q.y-r.y;
+     const ox=q.a+r.a+4-Math.abs(dx),oy=q.b+r.b+4-Math.abs(dy);
+     if(ox<.1||oy<.1)continue;
+     const share=q.p.solo ? .2 : r.p.solo ? .8 : .5;
+     if(ox<=oy){
+      const push=dx<0?-ox:ox;
+      q.x+=push*share;r.x-=push*(1-share);
+     }else{
+      const push=dy<0?-oy:oy;
+      q.y+=push*share;r.y-=push*(1-share);
+     }
+     bounds(q);bounds(r);changed=true;
+    }
+   }
+   if(!changed)break;
+  }
+  // Project any residual collision onto the closest free edge, including
+  // corners of the control panels. Reserve the result for drawing and clicks.
+  for(const q of boxes){
+   const {p,a,b}=q;
+   let best,cost=Infinity;
+   function tryRow(y){
+    if(y<b+2||y>h-b-2||(y-q.y)**2>=cost)return;
+    let left=q.x,right=q.x;
+    for(const r of blocked){
+     if(y+b+2<=r.t||y-b-2>=r.b)continue;
+     if(right>r.l-a-2&&right<r.r+a+2)right=r.r+a+2;
+    }
+    for(let i=blocked.length-1;i>=0;i--){
+     const r=blocked[i];
+     if(y+b+2>r.t&&y-b-2<r.b&&left>r.l-a-2&&left<r.r+a+2)left=r.l-a-2;
+    }
+    for(const x of [left,right]){
+     if(x<a+2||x>w-a-2)continue;
+     const d=(x-q.x)**2+(y-q.y)**2;
+     if(d<cost){cost=d;best={x,y,halfW:a,halfH:b}}
+    }
+   }
+   blocked.sort((a,b)=>a.l-b.l);
+   tryRow(q.y);
+   if(cost)for(const r of blocked){
+    tryRow(r.t-b-2);tryRow(r.b+b+2);
+   }
+   if(!best)continue;
+   p.icon=best;
+   blocked.push({l:best.x-a,r:best.x+a,t:best.y-b,b:best.y+b});
+  }
+ }
+ function badge(c,p,x,y){
+  const compact=!p.icon||p.icon.halfW<p.width/2;
+  const width=compact?p.countWidth+4:p.width,left=-width/2;
+  c.save();c.translate(Math.round(x),Math.round(y));
+  c.beginPath();c.roundRect(left,-11,width,22,5);
+  c.fillStyle=colors[p.team];c.fill();
+  c.lineWidth=2;c.strokeStyle='white';c.stroke();
+  if(compact){
+   c.fillStyle='white';c.font='bold 14px system-ui';c.textAlign='center';
+   c.fillText(p.members.length,0,5);c.restore();return;
+  }
+  p.icons.forEach((m,i)=>stamp(c,get(m.code,m.role),left+14+i*23,21,15));
+  const dense=p.members.length>=5,ink=p.team==='blue'?'#083468':'#79152a';
+  c.fillStyle=dense?'white':ink;
+  c.beginPath();c.roundRect(-left-p.countWidth,-10,p.countWidth-1,20,[0,4,4,0]);c.fill();
+  c.font=dense?'800 16px system-ui':'bold 14px system-ui';c.fillStyle=dense?ink:'white';c.textAlign='center';
+  c.fillText(p.members.length,-left-p.countWidth/2,5);c.restore();
+ }
+ function badgeSvg(p){
+  const left=-p.width/2;
+  let s='<rect x="'+left+'" y="-11" width="'+p.width+'" height="22" rx="5" fill="'+colors[p.team]+'" stroke="white" stroke-width="2"/>';
+  p.icons.forEach((m,i)=>{
+   const img=get(m.code,m.role);
+   if(img)s+='<image href="'+img.src+'" x="'+(left+4+i*23)+'" y="-7.5" width="21" height="15"/>';
+  });
+  const dense=p.members.length>=5;
+  return s+'<rect x="'+(-left-p.countWidth)+'" y="-10" width="'+(p.countWidth-1)+'" height="20" rx="3" fill="'+(dense?'white':'#0004')+'"/>'+
+   '<text x="'+(-left-p.countWidth/2)+'" y="5" fill="'+(dense?colors[p.team]:'white')+'" text-anchor="middle" font-size="'+(dense?16:14)+'" font-weight="bold">'+p.members.length+'</text>';
+ }
+ const roster=document.createElement('section');
+ roster.id='mRoster';roster.hidden=true;el('frame').append(roster);
+ function dismiss(){roster.hidden=true;roster.replaceChildren()}
+ document.addEventListener('pointerdown',e=>{if(!roster.hidden&&!roster.contains(e.target))dismiss()},true);
+ chart.addEventListener('wheel',dismiss,{passive:true});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
+ function inspect(p,x,y,choose){
+  dismiss();
+  const head=document.createElement('div'),title=document.createElement('strong');
+  const spotted=p.members.filter(m=>m.spotted).length;
+  title.textContent=(p.team==='blue'?'Blue':'Red')+' · '+p.members.length+' units'+(spotted?' · '+spotted+' seen':'');
+  head.append(title);roster.append(head);
+  function button(parent,label,action){
+   const b=document.createElement('button');
+   b.textContent=label;b.type='button';b.onclick=()=>{dismiss();action?.()};parent.append(b);return b;
+  }
+  button(head,'Zoom',()=>{
+   const xs=p.members.map(m=>m.sx),ys=p.members.map(m=>m.sy);
+   const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+   cx+=(l+r-chart.clientWidth)/(2*scale);cy+=(t+b-chart.clientHeight)/(2*scale);
+   // Fit even the outer members, including those far from a dense centre.
+   zoom(Math.max(1,Math.min(chart.clientWidth*.56/Math.max(1,r-l),chart.clientHeight*.56/Math.max(1,b-t))));
+  });
+  button(head,'×').setAttribute('aria-label','Close unit list');
+  for(const m of p.members){
+   const b=button(roster,m.label+(m.spotted?' · Seen':''),()=>choose(m));
+   const img=get(m.code,m.role);
+   if(img){
+    const icon=img.cloneNode();icon.alt='';icon.style.background=colors[p.team];b.prepend(icon);
+   }
+  }
+  const w=chart.clientWidth,h=chart.clientHeight;
+  roster.style.maxHeight=Math.min(310,h-16)+'px';
+  roster.hidden=false;roster.scrollTop=0;
+  roster.style.left=clamp(x+40+roster.offsetWidth<w?x+40:x-40-roster.offsetWidth,6,w-roster.offsetWidth-6)+'px';
+  roster.style.top=clamp(y-30,6,h-roster.offsetHeight-6)+'px';
+ }
+ return {get,enable,svg,canvas,group,arrange,badge,badgeSvg,inspect,dismiss};
+})();
+
+ gameIcons?.enable(ui('MarkerMode'),ui('Key'));
  const ringsByLayer=[false,true,false];
  const ringIndex=value=>value==='light'?2:Number(value);
  const factions={blue:'US',red:'RU'};
@@ -4063,23 +4393,42 @@ formation=((redrawProbe)=>{
   // Keep the actual position as a dot. Move only the label when units overlap.
   const placed=[];
   const obstructions=window.gis?.obstructions()||[];
+  const format=ui('MarkerMode').value,autoNames=format==='auto'&&level>=9&&1/px>=.42;
   const shown=items.filter(u=>{
    u.mark=null;
-   return markerVisible(u)&&u.pos.x>=box.x&&u.pos.x<=box.x+box.width&&height-u.pos.z>=box.y&&height-u.pos.z<=box.y+box.height;
+   return markerVisible(u)&&(format==='game'||u.pos.x>=box.x&&u.pos.x<=box.x+box.width&&height-u.pos.z>=box.y&&height-u.pos.z<=box.y+box.height);
   }).sort((a,b)=>Number(b===selected)-Number(a===selected)||markerOpacity(b)-markerOpacity(a));
   let dimmed='',foreground='';
-  const format=ui('MarkerMode').value,autoNames=format==='auto'&&level>=9&&1/px>=.42;
   const rects=shown.map(u=>({x:u.pos.x,y:height-u.pos.z,w:18}));
-  for(const u of shown){
-   const p=u.pos,color=colors[u.team],id=token(u),label=name(u);
-   const focus=u===selected,eye=ui('Eyes').checked&&u.seen.length>0;
+  const markers=format==='game'?gameIcons.group(shown.map(u=>({
+   u,id:u.id,solo:u===selected,team:u.team,role:u.model.symbol,opacity:markerOpacity(u),label:name(u),
+   sx:(u.pos.x-box.x)/px,sy:(height-u.pos.z-box.y)/px,code:u.iconCode||u.model.matches[0],
+   spotted:ui('Eyes').checked&&u.seen.length>0
+  }))):shown.map(u=>({u}));
+  if(format==='game'){
+   const blocked=obstructions.map(r=>({l:(r.left-box.x)/px,r:(r.right-box.x)/px,t:(r.top-box.y)/px,b:(r.bottom-box.y)/px}));
+   for(const r of labels){
+    const x=(r.x-box.x)/px,y=(r.y-box.y)/px;
+    blocked.push({l:x-r.w/2,r:x+r.w/2,t:y-11,b:y+11});
+   }
+   for(const m of markers)if(m.solo)m.nameWidth=Math.ceil(textSize.measureText(m.label).width)+18+(m.spotted?20:0);
+   markers.sort((a,b)=>b.opacity-a.opacity||Number(b.solo)-Number(a.solo)||a.id-b.id);
+   gameIcons.arrange(markers,box.width/px,box.height/px,blocked);
+  }
+  for(const group of markers){
+   const {u,members}=group;
+   const p=members?{x:box.x+group.sx*px,z:height-box.y-group.sy*px}:u.pos;
+   const color=colors[u.team],id=token(u),label=name(u);
+   const focus=u===selected,eye=members?group.spotted:ui('Eyes').checked&&u.seen.length>0;
    const crowded=autoNames&&shown.filter(v=>Math.abs(v.pos.x-p.x)<85*px&&Math.abs(v.pos.z-p.z)<42*px).length>3;
    const named=focus||format==='names'||autoNames&&!crowded;
    const compact=!named&&format!=='dots';
-   const w=named?Math.ceil(textSize.measureText(label).width)+18+(eye?20:0):compact?24:10;
-   let spot;
-   const reserved=[...placed,...rects,...labels];
-   if(!named&&!placed.some(q=>Math.abs(p.x-q.x)<(q.w/2+w/2+2)*px&&Math.abs(height-p.z-q.y)<18*px))
+   const game=compact&&format==='game';
+   const image=game&&gameIcons.get(u.iconCode||u.model.matches[0]);
+   const w=members?group.width+2:named?Math.ceil(textSize.measureText(label).width)+18+(eye?20:0):game?32:compact?24:10;
+   let spot=group.icon&&{x:box.x+group.icon.x*px,y:box.y+group.icon.y*px,w};
+   const reserved=spot?null:[...placed,...rects,...labels];
+   if(!spot&&!named&&!placed.some(q=>Math.abs(p.x-q.x)<(q.w/2+w/2+2)*px&&Math.abs(height-p.z-q.y)<18*px))
     spot={x:p.x,y:height-p.z,w};
    for(let row=1;row<=Math.min(shown.length+4,Math.ceil(box.height/px/26))&&!spot;row++){
     for(const offset of [0,-.5,.5,-1,1,-2,2]){
@@ -4096,17 +4445,19 @@ formation=((redrawProbe)=>{
    }
    spot??={x:p.x,y:height-p.z-26*px,w};
    placed.push(spot);u.mark={x:spot.x,z:height-spot.y,w};
-   let marker='<g data-unit="'+id+'" data-team="'+u.team+'" data-spotted="'+!!u.seen.length+'" opacity="'+markerOpacity(u)+'">'+
+   if(members)u.mark.group=group;
+   let marker='<g data-unit="'+id+'" data-team="'+u.team+'" data-spotted="'+(members?group.spotted:!!u.seen.length)+'" opacity="'+markerOpacity(u)+'">'+
     '<path d="M'+p.x+','+(height-p.z)+'L'+spot.x+','+spot.y+'" stroke="'+color+'" stroke-width="1.8"'+stroke+'/>'+
     '<circle cx="'+p.x+'" cy="'+(height-p.z)+'" r="'+(focus?7:5)*px+'" stroke="white" stroke-width="2" fill="'+color+'"'+stroke+'/>'+
     '<g transform="translate('+spot.x+' '+spot.y+') scale('+px+')">';
-   if(compact)marker+=icon(u.model.symbol,u.team,0,0,1);
+   if(members)marker+='<g data-group-size="'+members.length+'">'+gameIcons.badgeSvg(group)+'</g>';
+   else if(compact)marker+=image?gameIcons.svg(image,u.team):icon(u.model.symbol,u.team,0,0,1);
    marker+='<g'+(named?'':' display="none"')+'>';
    if(focus)marker+='<rect x="'+(-w/2-2)+'" y="-13" width="'+(w+4)+'" height="26" rx="8" fill="#142d33"/>';
    marker+='<rect x="'+(-w/2)+'" y="-11" width="'+w+'" height="22" rx="6" fill="'+color+'" stroke="white" stroke-width="'+(focus?2:1)+'"/>'+
     '<text text-anchor="middle" x="'+(eye?-10:0)+'" y="4" font-size="12" font-weight="650" fill="white">'+escapeText(label)+'</text>';
    marker+='</g>';
-   if(eye)marker+='<g data-eye="" transform="translate('+(named?w/2-14:10)+' '+(named?0:-7)+') scale('+(named?1:.8)+')"><path d="M-9 0Q0 -12 9 0Q0 12 -9 0Z" fill="#ffda44"/><circle r="3.3" fill="#473112"/></g>';
+   if(eye)marker+='<g data-eye="" transform="translate('+(named?w/2-14:game?w/2-2:10)+' '+(named?0:game?-9:-7)+') scale('+(named?1:.8)+')"><path d="M-9 0Q0 -12 9 0Q0 12 -9 0Z" fill="#ffda44"/><circle r="3.3" fill="#473112"/></g>';
    marker+='</g></g>';
    if(currentLayer()&&markerOpacity(u)<1)dimmed+=marker;
    else foreground+=marker;
@@ -4185,6 +4536,11 @@ formation=((redrawProbe)=>{
     (active()&&placing()&&ui('Stack').checked)||inSight()&&move.getAttribute('aria-pressed')==='true')return;
   const p=point(event),u=p&&hit(p);
   if(!u)return;
+  if(u.mark?.group){
+   const r=chart.getBoundingClientRect();
+   gameIcons.inspect(u.mark.group,event.clientX-r.left,event.clientY-r.top,m=>select(m.u));
+   event.preventDefault();event.stopImmediatePropagation();return;
+  }
   drag={id:event.pointerId,u,x:event.clientX,y:event.clientY,moved:false,dx:u.x-p[0],dz:u.z-p[1]};
   board.setPointerCapture(event.pointerId);
   event.preventDefault();event.stopImmediatePropagation();
@@ -4253,7 +4609,7 @@ formation=((redrawProbe)=>{
   if(h==null)return null;
   return {model,x:p.x,z:p.z,height:h,team:p.team,id:p.id+1,radar:!!model.radar,pinned:false,against:defaultTarget(model)};
  }
- return {active,close,draw,click,refresh,reset:resetBoard,error:message,snapshot,decode,restore,catalog,engine:{cfg,terrainRules,unitRules,tile},fromSample,detected,select,setDrop,liveField,colors,coversTeam,aaOpacity,glyphs,selectPlaced,sightProfile};
+ return {active,close,draw,click,refresh,reset:resetBoard,error:message,snapshot,decode,restore,catalog,engine:{cfg,terrainRules,unitRules,tile},fromSample,detected,select,setDrop,liveField,colors,coversTeam,aaOpacity,glyphs,gameIcons,selectPlaced,sightProfile};
 })(draw);
 
  return {active,changeMap,click,draw:drawView,setSmoke,elevation:groundAt,get grid(){return grid},get units(){return formation},
@@ -4268,7 +4624,7 @@ const controls=el('mapControls'),ruler=el('ruler'),measureStatus=el('measureStat
 let measuring=false,startPoint,endPoint,previewPoint;
 const metresLabel=n=>Math.round(n*2).toLocaleString('en-US')+' m';
 function syncTools(){
- chart.toggleAttribute('data-inspect',measuring||controls.hidden||!!window.gis?.busy());
+ chart.toggleAttribute('data-inspect',measuring||(controls.hidden&&(!window.gis||el('visionPanel').hidden))||!!window.gis?.busy());
  chart.toggleAttribute('data-measure',measuring);
  ruler.setAttribute('aria-pressed',measuring);
  measureStatus.hidden=!measuring;
@@ -4473,7 +4829,7 @@ chart.onpointerup=e=>{
  if(!touches.delete(e.pointerId)||moved)return;
  if(measuring)markDistance(e);
  else if(window.gis?.busy())window.gis.tap(e);
- else if(vision.active()&&!controls.hidden)vision.click(e);
+ else if(vision.active()&&(!controls.hidden||window.gis&&!el('visionPanel').hidden))vision.click(e);
  else if(first.pin)focusPoint(+first.pin.dataset.point);
 };
 chart.onpointerleave=()=>{if(previewPoint){previewPoint=null;drawRuler()}};
@@ -4504,6 +4860,7 @@ window.gis=(()=>{
  };
  const html=(tag,id,parent)=>{const n=document.createElement(tag);n.id=id;parent.append(n);return n};
  const paths={
+  sight:'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   smoke:'M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11.5 2 4 4 0 1 1 0 8H7Zm1-6a3 3 0 0 1 5-2M7 21h10',
   logo:'M2 16 10 3l4 7 2-3 6 10-9 4Z M6 15l5-7 6 9-4 1Z M2 20l6 2',
   layers:'M2 7l10-5 10 5-10 5Z M2 12l10 5 10-5 M2 17l10 5 10-5',
@@ -4543,7 +4900,24 @@ window.gis=(()=>{
  el('singleHeat').hidden=true;
  el('fSelected').append(el('fInfo'));
  
- for(const id of ['toolRail','drawingHint','profilePanel','countLegend','gisMessage'])frame.append(take(id));
+ for(const id of ['toolRail','vQuick','drawingHint','profilePanel','countLegend','gisMessage'])frame.append(take(id));
+ const sightButton=el('visionToggle'),sightPanel=el('visionPanel');
+ el('navigate').after(sightButton);
+ sightButton.title='Vision';sightButton.setAttribute('aria-label','Vision');
+ sightButton.setAttribute('aria-controls','vQuick');sightButton.dataset.icon='sight';
+ sightButton.innerHTML='<span aria-hidden="true">Vision</span>';
+ tabs.after(sightPanel);
+ el('vOptions').before(el('vClear'));
+ function sightOptions(open){
+  sightPanel.classList.toggle('quickSight',!open);
+  el('vOptions').setAttribute('aria-expanded',open);
+  if(open){
+   if(controls.hidden)el('foldControls').click();
+   controls.scrollTop=0;
+  }
+ }
+ sightOptions(false);
+ el('vOptions').onclick=()=>sightOptions(sightPanel.classList.contains('quickSight')||controls.hidden);
  el('profileTool').before(ruler);
  ruler.setAttribute('aria-label','Ruler');ruler.title='Ruler';ruler.lastChild.remove();
  const rulerLabel=document.createElement('span');rulerLabel.setAttribute('aria-hidden','true');rulerLabel.textContent='Ruler';ruler.append(rulerLabel);
@@ -4881,18 +5255,104 @@ window.gis=(()=>{
   kind.add(new Option(name+' · '+metresLabel(radius)+' R · '+life+' s',id));
  }
  const erasing=()=>erase.getAttribute('aria-pressed')==='true';
- let clouds=[];
+ let clouds=[],timeline=null;
+ const entries=()=>timeline?timeline.clouds:clouds;
+ const elapsed=p=>timeline?(timeline.time()-p.t)/1000:p.elapsed+Number(age.value);
+ const statuses=new Map();
+ function setTimeline(value){
+  timeline=value;
+  el('smokeAgeRow').hidden=!!timeline;
+  el('smokeClear').textContent=timeline?'Clear added':'Clear';
+  erase.setAttribute('aria-pressed',false);
+  if(timeline)on.checked=timeline.enabled;
+  list();
+ }
  function active(p,extra){
   const [r,life,fade]=ammo[p.ammo],elapsed=p.elapsed+extra;
   if(elapsed>=life||elapsed<0)return null;
   const strength=fade?Math.min(1,(life-elapsed)/fade):1;
-  return {...p,r,strength};
+  return {...p,elapsed,r,strength};
  }
  function summary(){
-  const count=clouds.filter(p=>active(p,+age.value)).length;
-  el('smokeTime').textContent=age.value+' s';
-  el('smokeSummary').textContent=(erasing()?'Tap cloud to erase':'Tap to place · R = radius')+' · '+(on.checked?count:0)+' active';
-  age.disabled=el('smokeClear').disabled=!clouds.length;
+  let count=0;
+  for(const [p,status] of statuses){
+   const seconds=elapsed(p),remaining=ammo[p.ammo][1]-seconds;
+   const live=seconds>=0&&remaining>0;
+   if(on.checked&&live)count++;
+   const note=!on.checked?'Disabled':seconds<0?'Scheduled':!live?'Expired':Math.ceil(remaining)+' s left';
+   const label=metresLabel(ammo[p.ammo][0])+' radius · '+note;
+   if(status.textContent!==label)status.textContent=label;
+  }
+  if(!timeline)el('smokeTime').textContent=age.value+' s';
+  const hint=erasing()?(timeline?'Tap recorded or added smoke':'Tap cloud to erase'):timeline?'Tap to add at '+timeline.clock(timeline.time()):'Tap to place · R = radius';
+  const label=hint+' · '+count+' active';
+  if(el('smokeSummary').textContent!==label)el('smokeSummary').textContent=label;
+ }
+ function appendRows(dest){
+  statuses.clear();
+  age.disabled=el('smokeClear').disabled=!entries().length;
+  entries().forEach((p,i)=>{
+   const row=html('div','cloud-'+i,dest),find=html('button','findCloud-'+i,row);
+   row.className='cloudRow';
+   const type=kind.querySelector('option[value="'+p.ammo+'"]')?.text.split(' · ')[0];
+   const label=(type?type+' ':'')+'Smoke'+(timeline?' · '+timeline.clock(p.t):' #'+(i+1));
+   find.textContent=label;
+   statuses.set(p,html('small','cloudStatus-'+i,find));
+   find.onclick=()=>{
+    cancel();
+    cx=p.x;cy=current.height-p.z;
+    level=clamp(Math.max(level,36/(ammo[p.ammo][0]*baseScale)),1,32);
+    if(timeline)timeline.jump(p.t);
+    paint();
+   };
+   const del=html('button','deleteCloud-'+i,row);
+   del.textContent='×';del.setAttribute('aria-label','Delete '+label);
+   del.onclick=()=>{remove(p);commit()};
+  });
+  const deleted=timeline?.deleted||[];
+  el('smokeUndo').hidden=!deleted.length;
+  if(deleted.length){
+   const heading=html('div','removedClouds',dest);
+   heading.textContent='Deleted smoke · '+deleted.length;
+   const all=html('button','restoreClouds',heading);
+   all.textContent='Restore all';
+   all.onclick=()=>restoreDeleted(deleted.slice());
+   deleted.forEach((entry,i)=>{
+    const row=html('div','removedCloud-'+i,dest);
+    const {p,recorded}=entry;
+    const label=html('span','removedLabel-'+i,row);
+    label.textContent=(recorded?'Recorded':'Added')+' · '+timeline.clock(p.t)+' · '+metresLabel(ammo[p.ammo][0]);
+    const button=html('button','restoreCloud-'+i,row);
+    button.textContent='Restore';
+    button.onclick=()=>restoreDeleted([entry]);
+   });
+  }
+  summary();
+  return statuses.size;
+ }
+ function remove(p,recorded=false){
+  if(recorded)timeline.hidden.add(p);
+  else entries().splice(entries().indexOf(p),1);
+  if(timeline)timeline.deleted.push({p,recorded});
+ }
+ function restoreDeleted(rows){
+  const manual=rows.filter(row=>!row.recorded);
+  if(timeline.clouds.length+manual.length>1000){message('Remove some added clouds before restoring');return}
+  if(manual.length)on.checked=true;
+  for(const row of rows){
+   if(row.recorded)timeline.show(row.p);
+   else timeline.clouds.push(row.p);
+  }
+  const restored=new Set(rows);
+  timeline.deleted=timeline.deleted.filter(row=>!restored.has(row));
+  commit();
+ }
+ el('smokeUndo').onclick=()=>restoreDeleted([timeline.deleted.at(-1)]);
+ function additions(){
+  if(!timeline)return [];
+  if(timeline.clouds.length||tool==='smoke')summary();
+  if(!on.checked)return [];
+  return timeline.clouds.map(p=>active(p,elapsed(p))).filter(Boolean);
  }
  function update(refresh=true){
   const live=on.checked?clouds.map(p=>active(p,+age.value)).filter(Boolean):[];
@@ -4906,19 +5366,33 @@ window.gis=(()=>{
   }
   summary();vision.setSmoke(live,refresh);
  }
- function commit(){update();changed()}
+ function commit(){
+  list();
+  if(timeline){
+   timeline.enabled=on.checked;
+   timeline.refresh();
+  }else{update();changed()}
+ }
  function tap(x,z){
   if(!vision.grid){message('Terrain still loading');return}
   if(x<0||z<0||x>=current.width||z>=current.height)return;
+  const rows=entries();
   if(erasing()){
-   const nearest=clouds.map((p,i)=>({i,d:Math.hypot(p.x-x,p.z-z),r:ammo[p.ammo][0]}))
-    .filter(p=>p.d<=Math.max(p.r,9/scale)).sort((a,b)=>a.d-b.d)[0];
+   let nearest;
+   function consider(p,recorded){
+    const d=Math.hypot(p.x-x,p.z-z);
+    if(d<=Math.max(ammo[p.ammo][0],9/scale)&&(!nearest||d<nearest.d))nearest={p,recorded,d};
+   }
+   for(const p of rows)if(!timeline||on.checked&&active(p,elapsed(p)))consider(p,false);
+   if(timeline)for(const p of timeline.recorded())consider(p,true);
    if(!nearest){message('Tap an existing smoke cloud');return}
-   clouds.splice(nearest.i,1);
+   remove(nearest.p,nearest.recorded);
   }else{
-   if(clouds.length>=1000){message('Clear smoke before adding more');return}
+   if(rows.length>=1000){message('Clear smoke before adding more');return}
    age.value=0;on.checked=true;
-   clouds.push({x,z,ammo:Number(kind.value),elapsed:0});
+   const p={x,z,ammo:Number(kind.value),elapsed:0};
+   if(timeline)p.t=timeline.time();
+   rows.push(p);
   }
   commit();
  }
@@ -4939,11 +5413,14 @@ window.gis=(()=>{
  function reset(){restore(decode(),false)}
  erase.onclick=()=>{erase.setAttribute('aria-pressed',!erasing());summary()};
  kind.onchange=()=>{erase.setAttribute('aria-pressed',false);summary()};
- el('smokeClear').onclick=()=>{clouds=[];age.value=0;erase.setAttribute('aria-pressed',false);commit()};
+ el('smokeClear').onclick=()=>{
+  if(timeline)for(const p of timeline.clouds)timeline.deleted.push({p,recorded:false});
+  entries().length=0;age.value=0;erase.setAttribute('aria-pressed',false);commit();
+ };
  on.onchange=commit;
  age.oninput=()=>{el('smokeTime').textContent=age.value+' s'};
  age.onchange=commit;
- return {ammo,baseAmmo,setVersion,active,tap,summary,decode,restore,reset,snapshot:()=>({clouds,age:+age.value,on:on.checked})};
+ return {ammo,baseAmmo,setVersion,active,tap,summary,decode,restore,reset,appendRows,setTimeline,additions,snapshot:()=>({clouds,age:+age.value,on:on.checked})};
 })();
 
  const titles={profile:'Profile',measure:'Distance',line:'Line',arrow:'Arrow',polygon:'Polygon'};
@@ -4962,7 +5439,10 @@ window.gis=(()=>{
   for(const btn of el('toolRail').querySelectorAll('[data-mode]'))btn.setAttribute('aria-pressed',btn.dataset.mode===tool);
   const adding=vision.units.active()&&!controls.hidden&&!el('fAddControls').hidden&&el('fPlace').getAttribute('aria-pressed')==='true';
   el('placeUnit').setAttribute('aria-pressed',adding&&!tool&&!measuring);
-  el('navigate').setAttribute('aria-pressed',!tool&&!measuring&&!adding&&el('visionPanel').hidden);
+  el('navigate').setAttribute('aria-pressed',!tool&&!measuring&&!adding&&sightPanel.hidden);
+  el('vQuick').hidden=sightPanel.hidden||!!tool||measuring;
+  sightButton.setAttribute('aria-pressed',!el('vQuick').hidden);
+  if(sightPanel.hidden||controls.hidden)sightOptions(false);
   chart.toggleAttribute('data-sketch',!!tool);syncTools();hint();
  }
  function cancel(){
@@ -4992,15 +5472,26 @@ window.gis=(()=>{
   if(el('fScope').value==='none'){el('fScope').value='all';vision.units.refresh()}
   controls.scrollTop=0;toolState();
  };
+ el('toolRail').addEventListener('click',e=>{
+  if(sightPanel.hidden)return;
+  // Smoke can temporarily take over a pinned sight line.
+  if(tool==='smoke'&&e.target.closest('#visionToggle')){
+   cancel();e.stopImmediatePropagation();return;
+  }
+  if(e.target.closest('#ruler,[data-mode]:not(#smokeTool)')){
+   cancel();sightButton.click();
+  }
+ },true);
  ruler.addEventListener('click',toolState);
  function tab(){
-  layers.setAttribute('aria-pressed',!vision.active());
+  layers.setAttribute('aria-pressed',!vision.units.active());
   if(vision.units.active())el('coveragePanel').after(el('layerPanel'));
   else el('coveragePanel').before(el('layerPanel'));
   el('coveragePanel').hidden=!vision.units.active();
   controls.scrollTop=0;toolState();style('tabs');
  }
  layers.onclick=()=>{
+  cancel();
   if(vision.units.active())el('formationToggle').click();
   if(!el('visionPanel').hidden)el('visionToggle').click();
   tab();
@@ -5075,7 +5566,6 @@ window.gis=(()=>{
  }
  function list(){
   const dest=el('featureList');dest.replaceChildren();
-  el('featureCount').textContent=state.features.length;
   el('eraseAll').disabled=!state.features.length;
   state.features.forEach((f,i)=>{
    const row=html('div','feature-'+i,dest),btn=html('button','find-'+i,row);
@@ -5089,6 +5579,7 @@ window.gis=(()=>{
    const del=html('button','delete-'+i,row);del.textContent='×';del.setAttribute('aria-label','Delete '+btn.textContent);
    del.onclick=()=>{state.features.splice(i,1);if(profile===f)closeProfile();list();changed()};
   });
+  el('featureCount').textContent=state.features.length+smoke.appendRows(dest);
   renderInk();
  }
  el('eraseAll').onclick=()=>{state.features=[];closeProfile();list();changed()};
@@ -5213,7 +5704,10 @@ window.gis=(()=>{
  }
  el('undo').onclick=()=>step(false);el('redo').onclick=()=>step(true);
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape')cancel();
+  if(e.key==='Escape'){
+   if(!tool&&!measuring&&!sightPanel.hidden)sightButton.click();
+   else cancel();
+  }
   if(e.target.matches('input,select,textarea'))return;
   if(e.key==='Enter'&&tool){e.preventDefault();finish()}
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
@@ -5366,7 +5860,9 @@ window.matchView=(()=>{
   });
  }
  const template=el('matchTools').content,frame=el('frame');
- document.querySelector('.controls').after(template.querySelector('#matchPane'));
+ el('visionPanel').after(template.querySelector('#matchPane'));
+ const gameIcons=vision.units.gameIcons;
+ gameIcons?.enable(el('mMarkers'),el('mKey'));
  frame.append(template.querySelector('#matchBar'));
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  canvas.id='matchOverlay';canvas.hidden=true;chart.after(canvas);
@@ -5376,8 +5872,38 @@ window.matchView=(()=>{
  const text=(id,s)=>{const node=el(id);if(node.textContent!==String(s))node.textContent=s},checked=id=>el(id).checked;
  const status=s=>{text('matchStatus',s);el('matchStatus').hidden=!s};
  const enabled=team=>checked(team==='blue'?'mBlue':'mRed');
- const player=el('mPlayer');
- const shown=u=>enabled(u.team)&&(!player.value||u.player===player.value);
+ const player=el('mPlayer'),highlights=new Set();
+ let isolate=false;
+ const shown=u=>enabled(u.team)&&(!isolate||highlights.has(u.player));
+ function updatePlayers(){
+  highlights.clear();
+  for(const input of player.querySelectorAll(':checked'))highlights.add(input.value);
+  const n=highlights.size;
+  if(!n)el('mOnly').checked=false;
+  el('mOnly').disabled=el('mResetPlayers').disabled=!n;
+  isolate=checked('mOnly');
+  text('mPlayerSummary',!n?'Highlight players':(isolate?'Only showing ':'Highlighting ')+[...highlights].join(', '));
+ }
+ function setupPlayers(){
+  player.replaceChildren();
+  el('mPlayers').hidden=!session.players.length;
+  el('mPlayers').open=el('mOnly').checked=false;
+  for(const team of ['Blue','Red']){
+   const row=document.createElement('div');
+   row.className=team==='Blue'?'teamA':'teamB';
+   for(const name of session.players.filter(name=>name.startsWith(team+' '))){
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.value=name;input.setAttribute('aria-label',name);
+    label.title=name;label.append(input,team[0]+name.split(' ')[1]);row.append(label);
+   }
+   if(row.childElementCount)player.append(row);
+  }
+  updatePlayers();
+ }
+ el('mResetPlayers').onclick=()=>{
+  for(const input of player.querySelectorAll('input'))input.checked=false;
+  player.dispatchEvent(new Event('change',{bubbles:true}));
+ };
  let session,worker,timer,time=0,selected=-1,running=false,modeling=false,prior,view=[],filtered=[],lastFrame,raf;
  let eventIndex=-1,visibleEvents=[],heatCache=null;
  const coverage=document.createElement('canvas'),shade=coverage.getContext('2d');
@@ -6692,11 +7218,11 @@ const combined=(()=>{
    u.name=models[equipped]?.name||base?.[0]||'Unknown unit';
    u.role=models[equipped]?.symbol??base?.[2];
    u.glyph=roleGlyph.get(u.role)||roleGlyph.get(-1);
+   if(gameIcons)u.iconCode=equipped==null?String(u.type):code;
    const n=(names.get(u.name)||0)+1;names.set(u.name,n);u.label=u.name+(n>1?' #'+n:'');
    u.ground=[2,4].includes(labels[u.type]?.[1]??models[u.profile]?.type);
   }
-  player.replaceChildren(new Option('All players',''),...session.players.map(name=>new Option(name,name)));
-  player.disabled=!session.players.length;
+  setupPlayers();
   session.smoke=session.events.filter(e=>e.kind==='smoke'&&e.x>=0&&e.z>=0&&e.x<current.width&&e.z<current.height);
  }
  function zoneEvents(){
@@ -6714,11 +7240,19 @@ const combined=(()=>{
   }
   return changes;
  }
- function smokeAtCursor(){
-  if(!checked('mSmoke'))return [];
-  const list=session.smoke,result=[];
+ let addedSmoke=null;
+ function* recordedSmoke(){
+  if(!checked('mSmoke'))return;
+  const list=session.smoke;
   for(let i=upper(list,time-60000);i<list.length&&list[i].t<=time;i++){
-   const {x,z,ammo,t}=list[i],cloud=gis.smoke.active({x,z,ammo,elapsed:(time-t)/1000},0);
+   const event=list[i];
+   if(!addedSmoke.hidden.has(event)&&time-event.t<gis.smoke.ammo[event.ammo][1]*1000)yield event;
+  }
+ }
+ function smokeAtCursor(){
+  const result=gis.smoke.additions();
+  for(const {x,z,ammo,t} of recordedSmoke()){
+   const cloud=gis.smoke.active({x,z,ammo,elapsed:(time-t)/1000},0);
    if(cloud)result.push(cloud);
   }
   return result;
@@ -6799,6 +7333,8 @@ const combined=(()=>{
   for(const u of session.tracks){
    const p=sample(u,time);if(!p)continue;
    p.opacity=vision.units.aaOpacity(boardLayer(),labels[u.type]?.[1]??models[u.profile]?.type,u.role);
+   p.highlight=highlights.has(u.player);
+   if(highlights.size&&!p.highlight&&p.id!==selected)p.opacity*=.42;
    const moved=moves.get(p.id);
    if(moved){
     p.original={x:p.x,z:p.z};
@@ -6818,7 +7354,7 @@ const combined=(()=>{
   if(reason!=='eyes'&&(reason!=='tick'||(!pending&&now>=nextVision))){
    const signature=cloudKey(smoke);
    if(signature!==smokeKey){
-    invalidate();smokeKey=signature;vision.setSmoke(smoke,false);
+    invalidate();smokeKey=signature;vision.setSmoke(smoke,!el('visionPanel').hidden);
    }
    refreshVision(points,smoke,w,h,ratio,X,Y,fast,now);
   }
@@ -6866,12 +7402,18 @@ const combined=(()=>{
    ctx.stroke();
   }
   ctx.globalAlpha=1;
-  text('mSmokeCount',session.live?(checked('mSmoke')?smoke.length+' active':'Off'):'Unavailable');
+  const added=smoke.filter(p=>p.t!=null).length;
+  text('mSmokeCount',session.live?(checked('mSmoke')?(smoke.length-added)+' active':'Off'):'Unavailable');
+  const deleted=addedSmoke.deleted.length,hasAdded=addedSmoke.clouds.length>0||deleted>0;
+  if(el('mAddedSmoke').hidden===hasAdded)el('mAddedSmoke').hidden=!hasAdded;
+  if(hasAdded)text('mAddedSmoke',(addedSmoke.clouds.length?'Added smoke · '+(addedSmoke.enabled?added+' active':'Off')+' · ':'Smoke · ')+
+    (deleted?deleted+' deleted · ':'')+'View list');
   for(const p of smoke){
    const x=X(p.x),y=Y(p.z),r=scale*p.r;
    ctx.globalAlpha=p.strength;
    circle(x,y,r);ctx.fillStyle='#eff3f4bc';ctx.fill();
-   ctx.strokeStyle='#374653';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+   ctx.strokeStyle=p.t!=null?'#00766b':'#374653';ctx.lineWidth=p.t!=null?2.5:1.5;
+   ctx.setLineDash(p.t!=null?[]:[4,3]);ctx.stroke();ctx.setLineDash([]);
    circle(x,y,r*.65);ctx.fillStyle='#77869590';ctx.fill();
   }
   ctx.globalAlpha=1;
@@ -6896,14 +7438,22 @@ const combined=(()=>{
   drawMarkers(w,h,X,Y);
   auditPanel.draw(X,Y);
   el('mEdits').hidden=!moves.size;
-  el('mRestore').disabled=!moves.has(selected);
-  text('mModelNote',moves.size?moves.size+' moved · Hollow dots show recorded positions. Events stay recorded.':'Tap to highlight coverage. Drag a symbol or name to try a move.');
-  const stats=['blue','red'].filter(enabled).map(team=>(player.value?player.value+' · ':team==='blue'?'Blue ':'Red ')+view.filter(p=>p.team===team).length+' active'+(session.live?' · '+(hp[team]?'−':'')+Number(hp[team].toFixed(1))+' HP':'')+' · '+loss[team]+' lost');
+  el('mRestore').hidden=!moves.has(selected);
+  text('mMoveNote',moves.has(selected)?session.tracks[selected].label+' · moved':moves.size+' moved');
+  text('mModelNote','Drag a unit to move it. Drop it back on the hollow dot or choose Follow recording to rejoin its path.');
+  const stats=[];
+  for(const team of ['blue','red'].filter(enabled)){
+   const side=team==='blue'?'Blue':'Red',slots=[...highlights].filter(name=>name.startsWith(side+' '));
+   if(isolate&&!slots.length)continue;
+   const units=view.filter(p=>p.team===team);
+   stats.push((isolate?slots.join(', ')+' · ':side+' ')+units.length+' active'+
+    (!isolate&&slots.length?' · '+units.filter(p=>p.highlight).length+' highlighted':'')+
+    (session.live?' · '+(hp[team]?'−':'')+Number(hp[team].toFixed(1))+' HP':'')+' · '+loss[team]+' lost');
+  }
   text('mStats',stats.join('\n'));
   const track=session.tracks[selected],label=track?.player?track.player+' · '+track.label:track?.label;
   text('mUnit',focus?label+' · '+track.glyph.name+' · '+focus.hp.toFixed(1)+' HP'+(focus.spotted?' · Detected':''):track?label+' · off map or inactive':'');
   el('mSelection').hidden=el('mClear').disabled=selected===-1;
-  el('mRestore').hidden=selected===-1;
   el('mModel').disabled=!view.length&&!smoke.length;
   el('mSeek').value=time;
   text('mTime',clock(time)+' / '+clock(session.end));
@@ -6950,11 +7500,13 @@ const combined=(()=>{
   row.append(icon,name);el('mSymbols').append(row);
  }
  const muted=document.createElement('canvas');
+ let displayedMarkers=[];
  function drawMarkers(w,h,X,Y){
-  const dots=[];
+  const mode=el('mMarkers').value,game=mode==='game';
+  let dots=[];
   for(const p of view){
    const x=X(p.x),y=Y(p.z);
-   if(x<0||x>w||y<0||y>h)continue;
+   if(!game&&(x<0||x>w||y<0||y>h))continue;
    p.sx=x;p.sy=y;dots.push(p);
   }
   dots.sort((a,b)=>b.opacity-a.opacity||Number(b.id===selected)-Number(a.id===selected)||Number(moves.has(b.id))-Number(moves.has(a.id)));
@@ -6962,14 +7514,30 @@ const combined=(()=>{
   const blocked=gis.obstructions().map(r=>({l:X(r.left),r:X(r.right),t:Y(current.height-r.top),b:Y(current.height-r.bottom)}));
   const bar=el('matchBar').getBoundingClientRect(),box=chart.getBoundingClientRect();
   blocked.push({l:bar.left-box.left,r:bar.right-box.left,t:bar.top-box.top,b:bar.bottom-box.top});
-  const mode=el('mMarkers').value;
   const names=mode==='names'||(mode==='auto'&&level>=9&&scale>=.42);
-  canvas.dataset.markers=names?'names':mode==='dots'?'dots':'symbols';
+  el('mGroupHint').hidden=!game;
+  if(game){
+   const counts={blue:0,red:0};
+   for(const p of dots){
+    if(p.sx>=0&&p.sx<=w&&p.sy>=0&&p.sy<=h)counts[p.team]++;
+    const track=session.tracks[p.id];
+    p.solo=p.id===selected||moves.has(p.id);
+    p.role=track.glyph.name;p.code=track.iconCode;
+    p.label=(track.player?track.player+' · ':'')+track.label;
+   }
+   text('mInBlue','Blue '+counts.blue);text('mInRed','Red '+counts.red);
+   dots=gameIcons.group(dots);
+   dots.sort((a,b)=>b.opacity-a.opacity||Number(b.solo)-Number(a.solo)||a.id-b.id);
+   gameIcons.arrange(dots,w,h,blocked);
+   for(const p of dots)if(p.icon&&!p.members)p.icon.image=gameIcons.get(p.code);
+  }
+  displayedMarkers=dots;
+  canvas.dataset.markers=names?'names':game?'game':mode==='dots'?'dots':'symbols';
   const symbols=mode!=='dots'&&mode!=='names';
   const overlaps=(rect,q)=>rect.r+2>q.l&&rect.l-2<q.r&&rect.b+2>q.t&&rect.t-2<q.b;
   const free=rect=>rect.l>=2&&rect.r<=w-2&&rect.t>=2&&rect.b<=h-2&&!blocked.some(q=>overlaps(rect,q));
   // Keep a visible anchor when two symbols would occupy the same space.
-  if(symbols){
+  if(symbols&&!game){
    const nearby=[[0,0],[0,-20],[0,20],[-25,0],[25,0],[-19,-18],[19,-18],[-19,18],[19,18]];
    for(const p of dots){
     for(const [dx,dy] of nearby){
@@ -6977,7 +7545,7 @@ const combined=(()=>{
      const rect={l:x-12,r:x+12,t:y-9,b:y+9};
      if(!free(rect))continue;
      if((dx||dy)&&dots.some(q=>q!==p&&Math.abs(q.sx-x)<14&&Math.abs(q.sy-y)<11))continue;
-     p.icon={x,y};blocked.push(rect);break;
+     p.icon={x,y,halfW:12,halfH:9};blocked.push(rect);break;
     }
    }
   }
@@ -7003,18 +7571,23 @@ const combined=(()=>{
   }
   // Composite the whole muted group once so overlapping strokes and labels
   // stay dim. Paint the relevant aircraft and launchers above the group.
-  const split=dots.findIndex(p=>p.opacity<1);
-  if(split<0){paintMarkers(ctx,dots,X,Y);return}
+  let end=dots.length;
+  if(!end||dots[end-1].opacity===1){paintMarkers(ctx,dots,X,Y);return}
   if(muted.width!==canvas.width||muted.height!==canvas.height){
    muted.width=canvas.width;muted.height=canvas.height;
   }
   const back=muted.getContext('2d');
-  back.resetTransform();back.clearRect(0,0,muted.width,muted.height);
-  back.setTransform(ctx.getTransform());back.font=ctx.font;back.textAlign=ctx.textAlign;
-  paintMarkers(back,dots.slice(split),X,Y);
-  ctx.save();ctx.resetTransform();ctx.globalAlpha=dots[split].opacity;
-  ctx.drawImage(muted,0,0);ctx.restore();
-  paintMarkers(ctx,dots.slice(0,split),X,Y);
+  while(end&&dots[end-1].opacity<1){
+   let start=end-1;
+   while(start&&dots[start-1].opacity===dots[end-1].opacity)start--;
+   back.resetTransform();back.clearRect(0,0,muted.width,muted.height);
+   back.setTransform(ctx.getTransform());back.font=ctx.font;back.textAlign=ctx.textAlign;
+   paintMarkers(back,dots.slice(start,end),X,Y);
+   ctx.save();ctx.resetTransform();ctx.globalAlpha=dots[start].opacity;
+   ctx.drawImage(muted,0,0);ctx.restore();
+   end=start;
+  }
+  paintMarkers(ctx,dots.slice(0,end),X,Y);
  }
  function paintMarkers(ctx,dots,X,Y){
   const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)};
@@ -7032,15 +7605,24 @@ const combined=(()=>{
    if(p.tag)ctx.lineTo(p.tag.x,p.tag.y);
    ctx.lineWidth=1.8;ctx.strokeStyle=color;ctx.stroke();
   }
-  for(const p of dots.reverse()){
+  for(let i=dots.length-1;i>=0;i--){
+   const p=dots[i];
    const color=teamColor[p.team],focus=p.id===selected;
    if(!p.icon||p.icon.x!==p.sx||p.icon.y!==p.sy){
     circle(p.sx,p.sy,p.icon?3:focus?7:4);ctx.fillStyle=color;ctx.fill();
     ctx.lineWidth=1.6;ctx.strokeStyle='white';ctx.stroke();
    }
-   if(p.icon)symbol(ctx,session.tracks[p.id].glyph,p.team,p.icon.x,p.icon.y,focus);
+   if(p.members)gameIcons.badge(ctx,p,p.icon?.x??p.sx,p.icon?.y??p.sy);
+   else if(p.icon?.image)gameIcons.canvas(ctx,p.icon.image,p.team,p.icon.x,p.icon.y,focus);
+   else if(p.icon)symbol(ctx,session.tracks[p.id].glyph,p.team,p.icon.x,p.icon.y,focus);
+   if(p.highlight&&!isolate){
+    const {x,y,halfW:a,halfH:b}=p.icon||{x:p.sx,y:p.sy,halfW:5,halfH:5};
+    ctx.beginPath();ctx.roundRect(x-a-1,y-b-1,2*a+2,2*b+2,5);
+    ctx.lineWidth=3;ctx.strokeStyle='#153742';ctx.stroke();
+    ctx.lineWidth=2;ctx.strokeStyle='#9fffea';ctx.stroke();
+   }
    if(p.spotted){
-    const x=p.icon?p.icon.x+10:p.sx+8,y=p.icon?p.icon.y-6:p.sy-7;
+    const x=p.icon?p.icon.x+p.icon.halfW-2:p.sx+8,y=p.icon?p.icon.y-p.icon.halfH+3:p.sy-7;
     ctx.beginPath();ctx.moveTo(x-7,y);ctx.quadraticCurveTo(x,y-9,x+7,y);
     ctx.quadraticCurveTo(x,y+9,x-7,y);ctx.closePath();
     ctx.fillStyle='#ffdc39';ctx.fill();ctx.strokeStyle='#252417';ctx.lineWidth=1.2;ctx.stroke();
@@ -7058,11 +7640,11 @@ const combined=(()=>{
  }
  function markerAt(e){
   const rect=chart.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
-  const tag=view.find(p=>p.tag&&Math.abs(x-p.tag.x)<=p.tag.width/2&&Math.abs(y-p.tag.y)<=12);
+  const tag=displayedMarkers.find(p=>p.tag&&Math.abs(x-p.tag.x)<=p.tag.width/2&&Math.abs(y-p.tag.y)<=12);
   if(tag)return tag;
-  const icon=view.find(p=>p.icon&&Math.abs(x-p.icon.x)<=12&&Math.abs(y-p.icon.y)<=9);
+  const icon=displayedMarkers.find(p=>p.icon&&Math.abs(x-p.icon.x)<=p.icon.halfW&&Math.abs(y-p.icon.y)<=p.icon.halfH);
   if(icon)return icon;
-  const near=view.filter(p=>Math.hypot(x-p.sx,y-p.sy)<12);
+  const near=displayedMarkers.filter(p=>Math.hypot(x-p.sx,y-p.sy)<12);
   near.sort((a,b)=>Math.hypot(x-a.sx,y-a.sy)-Math.hypot(x-b.sx,y-b.sy));
   const index=near.findIndex(p=>p.id===selected);
   if(index>=0&&near.length>1&&Math.hypot(near[0].sx-near[index].sx,near[0].sy-near[index].sy)<4)
@@ -7074,9 +7656,14 @@ const combined=(()=>{
   if(id!=null&&chart.hasPointerCapture(id))chart.releasePointerCapture(id);
  }
  chart.addEventListener('pointerdown',e=>{
-  if(!session||modeling||drag||e.button!==0||e.shiftKey||measuring||gis.busy()||touches.size)return;
+  if(!session||modeling||drag||e.button!==0||e.shiftKey||measuring||gis.busy()||!el('visionPanel').hidden||touches.size)return;
   const p=markerAt(e);
   if(!p)return;
+  if(p.members){
+   e.stopImmediatePropagation();e.preventDefault();pause();
+   gameIcons.inspect(p,p.icon?.x??p.sx,p.icon?.y??p.sy,m=>{selected=m.id;render()});
+   return;
+  }
   drag={pointer:e.pointerId,id:p.id,startX:e.clientX,startY:e.clientY,x:p.x,z:p.z,previous:moves.get(p.id)};
   chart.setPointerCapture(e.pointerId);e.stopImmediatePropagation();e.preventDefault();
  },true);
@@ -7097,7 +7684,15 @@ const combined=(()=>{
   if(e.type==='pointercancel'){
    if(drag.previous)moves.set(drag.id,drag.previous);else moves.delete(drag.id);
   }else if(!drag.moving)selected=drag.id;
+  else if(drag.previous){
+   const original=sample(session.tracks[drag.id],time);
+   const box=chart.getBoundingClientRect();
+   if(original&&Math.hypot(e.clientX-box.left-chart.clientWidth/2-(original.x-cx)*scale,
+    e.clientY-box.top-chart.clientHeight/2-(current.height-original.z-cy)*scale)<=14)moves.delete(drag.id);
+  }
+  const moved=drag.moving;
   stopDrag();render();
+  if(moved&&moves.has(selected)&&!controls.hidden)el('mEdits').scrollIntoView({block:'nearest'});
  }
  for(const type of ['pointerup','pointercancel','lostpointercapture'])chart.addEventListener(type,finishDrag,true);
  el('mRestore').onclick=()=>{moves.delete(selected);render()};
@@ -7109,14 +7704,16 @@ const combined=(()=>{
   for(const p of view)attach(p);
   const units=vision.units,rows=view.filter(p=>p.observer).map(p=>{
    const u={...p.observer};
+   if(gameIcons)u.iconCode=session.tracks[p.id].iconCode;
    if(observer(u))u.against=el('mAgainst').value;
    return u;
   });
   const clouds=smokeAtCursor();
   if(clouds.length>1000){render();text('mModelNote','Too many clouds. Turn Smoke off to analyze.');return}
   if((!rows.length&&!clouds.length)||rows.length>500){render();text('mModelNote',rows.length?'Filter to one team first.':'No supported placements at this time.');return}
-  stopDrag();clearFields();
+  stopDrag();clearFields();gis.cancel();
   gis.smoke.restore(gis.smoke.decode({clouds,age:0,on:true}));
+  gis.smoke.setTimeline(null);
   const focus=rows.find(u=>u.id===selected+1&&observer(u));
   modeling=true;canvas.hidden=true;el('mReturn').hidden=false;
   document.body.classList.add('inModel');
@@ -7140,6 +7737,7 @@ const combined=(()=>{
  function resume(closing=false){
   el('layersTab').click();gis.cancel();
   gis.sandbox(true);
+  gis.smoke.setTimeline(addedSmoke);
   el('fRoster').replaceChildren();el('fTarget').replaceChildren();el('fSelected').hidden=true;
   for(const id of ['fName','fInfo','fStatus'])text(id,'');
   modeling=false;canvas.hidden=false;el('mReturn').hidden=true;
@@ -7148,16 +7746,19 @@ const combined=(()=>{
   if(!closing)render();
  }
  function close(keepBatch=false){
+  gameIcons?.dismiss();displayedMarkers=[];
   auditPanel.close(keepBatch);
   clearTimeout(timer);worker?.terminate();worker=null;
   if(modeling)resume(true);
+  if(session&&!el('visionPanel').hidden)el('layersTab').click();
+  if(addedSmoke){gis.smoke.setTimeline(null);addedSmoke=null}
   stopDrag();moves.clear();clearFields();
   el('mMore').open=false;
   el('mSystems').hidden=true;el('mRadar').value='';
   el('mRadar').options[0].textContent='Recorded';
   text('mStock','');text('mDetected','');
   pause();if(session)setPlayback();session=null;view=[];filtered=[];visibleEvents=[];heatCache=null;
-  player.replaceChildren();
+  player.replaceChildren();updatePlayers();
   el('mLog').replaceChildren();el('mLog').source=null;canvas.hidden=true;canvas.width=0;muted.width=0;el('mTicks').width=0;
   for(const id of ['mStats','mUnit','mTime','mSmokeCount','mModelNote','mCoverageNote'])text(id,'');
   el('mStamp').value='';
@@ -7194,6 +7795,10 @@ const combined=(()=>{
     timer=setTimeout(ready,80);return;
    }
    session=result;setPlayback(session.playback);selected=-1;time=0;adaptive=32;
+   addedSmoke={clouds:[],enabled:true,deleted:[],hidden:new Set(),recorded:recordedSmoke,time:()=>time,clock,
+    show(event){this.hidden.delete(event);el('mSmoke').checked=true},
+    jump:t=>{pause();seek(t)},refresh:()=>{resetView();render()}};
+   gis.smoke.setTimeline(addedSmoke);
    prepare();
    document.body.classList.add('inMatch');
    for(const id of ['matchBar','matchOptions','matchClose'])el(id).hidden=false;
@@ -7205,7 +7810,7 @@ const combined=(()=>{
    for(const id of ['mTrails','mAim','mSmoke'])el(id).disabled=!session.live;
    for(const option of el('mKind').options)option.disabled=!session.live&&['damage','spawn','aim','smoke'].includes(option.value);
    el('mHeat').options[1].disabled=!session.live;
-   el('mCoverageTeam').value='both';el('mScope').value='all';setLayer('Ground');el('mEyes').checked=true;el('mMarkers').value='auto';
+   el('mCoverageTeam').value='both';el('mScope').value='all';setLayer('Ground');el('mEyes').checked=true;el('mMarkers').value=gameIcons?'game':'auto';
    el('mVision').checked=el('mAttack').checked=true;
    status((session.live?'Timed playback':'Checkpoints only · positions held until next sample')+(session.relative?' · relative time':'')+' · exports off');
    canvas.hidden=false;filter();fit();controls.scrollTop=0;after?.();
@@ -7213,6 +7818,7 @@ const combined=(()=>{
   ready();
  }
  el('matchOpen').onclick=()=>el('matchFile').click();
+ el('mAddedSmoke').onclick=()=>(el('removedClouds')||el('featuresPanel')).scrollIntoView({block:'start'});
  el('matchClose').onclick=()=>close();
  el('matchFile').onchange=e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -7232,8 +7838,15 @@ const combined=(()=>{
   };
   worker.postMessage({file,ammo:gis.smoke.baseAmmo,kinds:Object.fromEntries(Object.entries(baseLabels).map(([id,v])=>[id,v[1]]))});
  };
+ el('visionToggle').addEventListener('click',()=>{
+  if(session&&!modeling){
+   if(!el('visionPanel').hidden){pause();gameIcons?.dismiss()}
+   render();
+  }
+ });
  el('mPlay').onclick=()=>{
   if(running){pause();render();return}
+  if(!el('visionPanel').hidden){gis.cancel();el('visionToggle').click()}
   if(time===session.end)seek(0);
   invalidate();lastFrame=performance.now();nextMarker=lastFrame+1000/60;running=true;text('mPlay','Pause');raf=requestAnimationFrame(advance);
  };
@@ -7250,10 +7863,10 @@ const combined=(()=>{
  el('mClear').onclick=()=>{selected=-1;render()};
  el('mModel').onclick=analyze;el('mReturn').onclick=()=>resume();
  el('matchOptions').onchange=e=>{
-  if(e.target===player){
-   el('mBlue').checked=!player.value||player.value.startsWith('Blue ');
-   el('mRed').checked=!player.value||player.value.startsWith('Red ');
-  }else if(e.target===el('mBlue')||e.target===el('mRed'))player.value='';
+  if(player.contains(e.target)||e.target===el('mOnly')){
+   if(e.target.checked&&e.target!==el('mOnly'))el(e.target.value.startsWith('Blue ')?'mBlue':'mRed').checked=true;
+   updatePlayers();
+  }
   if(e.target===el('mSmoke')||e.target===el('mAgainst')||e.target===el('mRadar'))resetView();
   if(e.target===el('mRefresh'))adaptive=32;
   if(e.target===el('mCoverageTeam')||e.target===el('mRefresh')){render();return}
