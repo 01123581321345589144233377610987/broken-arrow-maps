@@ -9,7 +9,8 @@ Save plan downloads a local JSON file containing the layout and annotations. Loa
 restores a saved map. Export PNG captures the current map view at high resolution.
 Keep plan files private if you include sensitive information.
 
-Open replay reads a single version 1 match ZIP locally. Play or drag to a time, tap a
+Open replay reads one original match ZIP at a time. The viewer supports replay
+format version 1 across several game versions. Play or drag to a time, tap a
 unit or jump to an event. Drag a dot or name to try a move while the match plays.
 Hollow dots mark original positions. Reset all moves restores recorded locations.
 Wide views show simplified NATO-style symbols based on the equipped variant.
@@ -84,13 +85,74 @@ Placements stay in this tab until removed or the page is reloaded.
 Turn on Vision to place an observer and inspect a target. Select Heavy AA to compare aircraft altitudes.
 Terrain and sight lines are estimates.
 
-Choose Damage received for hit locations or Damage dealt for the firing positions associated
-with those hits. Only attributed direct damage to infantry, tanks and IFVs within 1,800 m is included.
-Color shows how often a location appears across matches, with a shared scale for both views on each map.
-Each match counts once per location per view, regardless of damage amount. At least five matches
-must qualify. Blank areas can mean limited coverage.
+Heat shows where fights often happen. Damage received shows where units took hits.
+Damage dealt shows where those shots came from. Both sides are included. The records
+cover direct hits linked to a shooter within 1,800 m on infantry, tanks and IFVs.
+All three damage views leave out artillery and aircraft.
+Value lost shows average points lost within 180 m. Losing half the health of
+a 200-point unit costs 100 points here. Repaired health can be lost again.
+Count up to 300 points at each spot per match, then average over all matches.
+The colour bar shows approximate points after smoothing.
 
-Outlined buildings show positions inside the mapped footprint. Positions are estimates and cannot
-confirm occupancy. Both sides are combined. Outdoor cells are 40 m wide. Soft edges help
-locate clusters at a distance. Zoom in for precise footprints. The views do not link shooters to targets.
+For Damage received and Damage dealt the labels show the typical share of
+matches in each colour band. A dash means no samples in that band.
+Closer events count more. Each match counts at most once per spot in each view.
+The amount of damage does not change its weight. Buildings and open ground work alike.
+Darker areas saw more frequent fighting. Both views use the same scale on this map.
+Only areas with fighting within 180 m in at least 5 matches can appear.
+Blank areas may have too little data. They are not necessarily safe.
+The colours cannot tell you which building was hit or who fired at whom.
+
+Artillery positions and SAM positions show both sides together. Artillery
+groups howitzers and rocket launchers. Switch to mortar vehicles for their
+more forward positions. SAM shows long-range systems only. Each type has its
+own scale on this map. Each match counts at most once at a spot, even when
+both teams stopped there. Few matches, weak guide means there was little
+evidence or a simple search by distance worked better in a test.
+Yellow to deep red shows where units often stayed for at least 20 seconds.
+Only areas with stops within 1 km in at least 5 matches can appear. These are
+historical areas from high-level matches. There is no live tracking. Blank
+does not mean empty. Coverage has sharp edges and rings over the smooth heat.
+
+The parking legend uses 1 km. Hover or tap for stops within 250 m and
+within 1 km. Each count uses the nearest sample, spaced 30 m apart for
+damage and close stops, 60 m for the wider circle. All matches on this
+map count, including those without that weapon. The colours favour closer
+events. The counts use the whole circle. Under 5 means fewer than five
+matches are safely inside the circle, allowing for the sample spacing.
+
 The viewer works without external services. Keep the maps, layers, vision and heat folders beside index.html.
+
+## Replay audit
+
+In Windows, paste this folder into the File Explorer address bar and press Enter.
+
+`%USERPROFILE%\AppData\LocalLow\SteelBalalaikaStudio\BrokenArrow\Downloads\Replays`
+
+In **Layers**, choose **Open replay** and select the downloaded match ZIP.
+Leave it zipped. Once timed playback is ready, expand **Replay audit** and
+select **Run audit**.
+
+- **Review** shows shots and kills worth watching. It highlights artillery
+  and missile kills when the viewer finds no sign that the shooter's team
+  spotted the victim there or that the victim fired from there before launch.
+- **Points** shows recorded balances, purchases and listed refunds.
+- **File checks** looks for mismatches in unit prices, options, spending,
+  refunds and damage totals.
+- **Database** compares tank moves and artillery aim with past matches,
+  mostly from top players.
+
+Select an incident to open the replay paused 20 seconds before the launch
+or event, or at the start if it happened sooner. Press **Play**.
+
+Choose **Combine replays** to select several ZIPs, then pick a player who
+appears in at least two matches. Use all their recent replays. Picking only
+unusual matches can skew the results.
+
+**Limited** means the viewer estimates some details using the closest
+supported game version. Comparisons and pattern flags are off. These
+matches stay out of combined totals.
+
+**Findings are reasons to watch the replay, never proof of cheating.**
+A clean result does not prove fair play. Do not use the audit to accuse
+or harass anyone. Everything runs on your device. Nothing is uploaded.
