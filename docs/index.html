@@ -690,7 +690,11 @@ body.inModel #mAudit,body.inModel #auditNotice{display:none}
 </style>
 
   <div id="matchOptions" hidden>
-   <div class="matchHead"><label class="teamA"><input id="mBlue" type="checkbox" checked> Blue · A</label><label class="teamB"><input id="mRed" type="checkbox" checked> Red · B</label></div>
+   <div class="matchHead">
+    <select id="mPlayer" aria-label="Select player" title="Show one player by team and slot"></select>
+    <label class="teamA"><input id="mBlue" type="checkbox" checked> Blue · A</label>
+    <label class="teamB"><input id="mRed" type="checkbox" checked> Red · B</label>
+   </div>
    <div class="matchFields">
     <label class="setting">Markers<select id="mMarkers"><option value="auto">Auto · by zoom</option><option value="symbols">NATO-style symbols</option><option value="names">Unit names</option><option value="dots">Dots only</option></select></label>
     <div id="mLayers" role="group" aria-label="Coverage layer">
@@ -774,6 +778,8 @@ body.inModel #mAudit,body.inModel #auditNotice{display:none}
 #mMore[open]>summary{margin-bottom:6px}
 #mSelection button{flex:none}
 #matchOptions{padding-top:6px}
+#mPlayer{min-width:0;flex:1}
+#matchOptions>.matchHead label{white-space:nowrap}
 #matchOptions .matchFields{border-bottom:none;margin-bottom:0}
 #matchPane #mCoverageNote:empty{display:none}
 @media(max-width:600px){
@@ -2447,13 +2453,19 @@ function inventory(data){
  }
  return values;
 }
+// Unit field 9 and the board/leave messages use the same container reference.
+// Ground transports omit the type, aircraft use 1 and buildings use 2.
+function transport(ref){
+ const id=ref[8];
+ return Number.isSafeInteger(id)&&id>0&&[0,1].includes(ref[16]??0)?id*2:null;
+}
 function unit(c,teams,dead=false){
  const key=c.int();c.int();
- const opts=[],a=fields(c.take(),opts),xyz=c.xyz(),attach=fields(a[18]);
- const carrier=attach[8]===12&&attach[18]?.length===8?Number(view(attach[18]).getBigUint64(0,true))*2:null;
+ const opts=[],a=fields(c.take(),opts),xyz=c.xyz();
+ const carrier=transport(fields(a[74]));
  check([key,a[152],a[8],a[32]].every(Number.isSafeInteger)&&Number.isFinite(a[53]));
  check(opts.every(Number.isSafeInteger));
- return {key,instance:a[152],type:a[8],team:teams.get(a[32]),hp:a[53],xyz,dead,carrier,options:opts.sort((a,b)=>a-b).join('.'),
+ return {key,instance:a[152],type:a[8],...teams.get(a[32]),hp:a[53],xyz,dead,carrier,options:opts.sort((a,b)=>a-b).join('.'),
   radar:a[120]===1,stores:inventory(a[266])};
 }
 function checkpoint(t,data,teams){
@@ -2487,7 +2499,8 @@ function reconstruct(stream,clock,cps,teams,start,end,smokeAmmo,unitKinds,regist
  function event(kind,u,t,extra={}){
   if(t<0||t>end||!u?.track)return;
   check(events.length<300000);
-  events.push({kind,t,id:u.track.id,x:u.xyz[0],z:u.xyz[2],...extra});
+  const pos=state.get(u.carrier)?.xyz??u.xyz;
+  events.push({kind,t,id:u.track.id,x:pos[0],z:pos[2],...extra});
  }
  function remove(key,t,loss=false){
   const u=state.get(key);
@@ -2502,7 +2515,7 @@ function reconstruct(stream,clock,cps,teams,start,end,smokeAmmo,unitKinds,regist
   if(u.dead){
    if(!dead.has(u.instance)){
     if(state.has(u.key))remove(u.key,t,true);
-    else if(snapshot&&index>1){u.track={id:-1};event('loss',u,t,{type:u.type,team:u.team})}
+    else if(snapshot&&index>1){u.track={id:-1};event('loss',u,t,{type:u.type,team:u.team,player:u.player})}
     dead.add(u.instance);
    }
    return;
@@ -2510,19 +2523,24 @@ function reconstruct(stream,clock,cps,teams,start,end,smokeAmmo,unitKinds,regist
   u.track=state.get(u.key)?.track;
   if(!u.track){
    check(tracks.length<20000);
-   u.track={id:tracks.length,team:u.team,type:u.type,options:u.options,end:end+1,samples:[],systems:[]};
+   u.track={id:tracks.length,team:u.team,player:u.player,type:u.type,options:u.options,end:end+1,samples:[],systems:[]};
    tracks.push(u.track);register?.(u.key/2,u.track.id);
    if(!snapshot)event('spawn',u,t);
   }
   u.track.systems.push({t,radar:u.radar,stores:u.stores});
-  u.mounted=!!u.carrier&&state.has(u.carrier);
+  u.mounted=!!u.carrier;
   state.set(u.key,u);sample(u,t);
  }
  function apply(cp){
   const t=cp.t-start,keys=new Set(cp.units.map(u=>u.key));
   for(const key of state.keys())if(!keys.has(key))remove(key,t);
   for(const u of cp.units)activate(u,t,true);
-  for(const u of cp.units)if(u.carrier&&state.has(u.carrier)&&state.has(u.key)&&!u.dead){u.mounted=true;sample(u,t)}
+ }
+ function position(u,t,xyz){
+  u.xyz=xyz;
+  // After leaving, wait for a fresh coordinate instead of showing the pickup point.
+  u.mounted=!!u.carrier;
+  sample(u,t);
  }
  function aim(key,props,t){
   const a=fields(props),u=state.get(key??a[32]*2);
@@ -2566,7 +2584,7 @@ function reconstruct(stream,clock,cps,teams,start,end,smokeAmmo,unitKinds,regist
     const length=mask===0?40:sizes[mask];check(length<=c.left);
     const stop=c.p+length;
     if(u&&mask!==120&&mask!==248){
-     u.xyz=c.xyz();sample(u,t);
+     position(u,t,c.xyz());
     }
     c.p=stop;
    }
@@ -2579,10 +2597,24 @@ function reconstruct(stream,clock,cps,teams,start,end,smokeAmmo,unitKinds,regist
      const code=c.take(1)[0];
      if(code===255)c.take(2);
      const b=c.take();
+     if(u&&code===37&&u.mounted&&!u.carrier&&(b.length===21||b.length===29))
+      position(u,t,new Cursor(b).xyz());
      if(!u||code!==10||b[0]!==8||b[1]!==22)continue;
      const data=fields(b)[18];
      if(data?.length===5)u.track.systems.push({t,radar:!!(data[0]&1)});
     }
+   }
+  }else if(op===0x3202||op===0x3302){
+   const c=new Cursor(p,4),key=c.int(),u=state.get(key);
+   if(!u)return;
+   c.int();
+   const a=fields(c.take(c.int()-1)),carrier=transport(fields(a[10]));
+   if(!carrier||a[16]*2!==key)return;
+   if(op===0x3202){
+    u.carrier=carrier;u.mounted=true;sample(u,t);
+   }else if(u.carrier===carrier){
+    u.xyz=state.get(carrier)?.xyz??u.xyz;
+    u.carrier=null;
    }
   }else if(op===210){
    const kind=decoder.decode(p.subarray(7,7+p[6])),c=new Cursor(p,7+p[6]);
@@ -2631,7 +2663,10 @@ async function decode(file,smokeAmmo={},unitKinds={},register){
  const key=meta.mapName.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
  check(key.length<64);
  for(const row of (await zip.json(m.playersPath)).players){
-  if(['Alpha','Bravo'].includes(row.teamSide))teams.set(Number(row.id),row.teamSide==='Alpha'?'blue':'red');
+  if(!['Alpha','Bravo'].includes(row.teamSide))continue;
+  const team=row.teamSide==='Alpha'?'blue':'red',slot=row.slotIdx;
+  const player=Number.isInteger(slot)&&slot>=0&&slot<32?(team==='blue'?'Blue ':'Red ')+(slot+1):null;
+  teams.set(Number(row.id),{team,player});
  }
  const rows=(await zip.json(m.checkpointsPath)).checkpoints.sort((a,b)=>a.TimeMs-b.TimeMs),cps=[];
  check(rows.length&&rows.length<=1500);
@@ -2647,7 +2682,8 @@ async function decode(file,smokeAmmo={},unitKinds={},register){
  const start=Number(origin??cps[0].t),last=clock?.last??cps.at(-1).t;
  const end=Math.min(last-start,origin==null?Infinity:Math.round(meta.matchDurationSeconds*1000));
  check(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&end>=0&&end<=86400000);
- return {key,end,playback,live:!!clock,relative:origin==null,checkpoints:cps.map(c=>c.t-start).filter(t=>t>=0&&t<=end),
+ const players=[...new Set([...teams.values()].map(p=>p.player).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+ return {key,end,players,playback,live:!!clock,relative:origin==null,checkpoints:cps.map(c=>c.t-start).filter(t=>t>=0&&t<=end),
   ...reconstruct(stream,clock,cps,teams,start,end,smokeAmmo,unitKinds,register)};
 }
 self.onmessage=async e=>{
@@ -5340,6 +5376,8 @@ window.matchView=(()=>{
  const text=(id,s)=>{const node=el(id);if(node.textContent!==String(s))node.textContent=s},checked=id=>el(id).checked;
  const status=s=>{text('matchStatus',s);el('matchStatus').hidden=!s};
  const enabled=team=>checked(team==='blue'?'mBlue':'mRed');
+ const player=el('mPlayer');
+ const shown=u=>enabled(u.team)&&(!player.value||u.player===player.value);
  let session,worker,timer,time=0,selected=-1,running=false,modeling=false,prior,view=[],filtered=[],lastFrame,raf;
  let eventIndex=-1,visibleEvents=[],heatCache=null;
  const coverage=document.createElement('canvas'),shade=coverage.getContext('2d');
@@ -5394,6 +5432,9 @@ const auditPanel=(()=>{
  }
  function focusRow(article,caption,back){
   pause();clearMark();selection=article;article.setAttribute('data-marked','');
+  if(player.value){
+   player.value='';el('mBlue').checked=el('mRed').checked=true;filter();
+  }
   text('auditWhen',caption);el('auditNotice').hidden=false;
   el('auditBack').hidden=!back;
   if(back)el('auditBack').onclick=back;
@@ -6654,11 +6695,16 @@ const combined=(()=>{
    const n=(names.get(u.name)||0)+1;names.set(u.name,n);u.label=u.name+(n>1?' #'+n:'');
    u.ground=[2,4].includes(labels[u.type]?.[1]??models[u.profile]?.type);
   }
-  const changes=session.checkpoints.map(t=>({t,kind:'checkpoint'}));
+  player.replaceChildren(new Option('All players',''),...session.players.map(name=>new Option(name,name)));
+  player.disabled=!session.players.length;
+  session.smoke=session.events.filter(e=>e.kind==='smoke'&&e.x>=0&&e.z>=0&&e.x<current.width&&e.z<current.height);
+ }
+ function zoneEvents(){
+  const changes=[],ground=session.tracks.filter(u=>u.ground&&shown(u));
   let before=current.points.map(()=>0);
   const times=session.live?Array.from({length:1+Math.floor(session.end/5000)},(_,i)=>5000*i):session.checkpoints;
   for(const t of times){
-   const now=zones(session.tracks.filter(u=>u.ground).map(u=>sample(u,t)).filter(Boolean));
+   const now=zones(ground.map(u=>sample(u,t)).filter(Boolean));
    now.forEach((code,i)=>{
     if(code===before[i])return;
     const [name,x,z]=current.points[i];
@@ -6666,8 +6712,7 @@ const combined=(()=>{
    });
    before=now;
   }
-  session.events=session.events.concat(changes).sort((a,b)=>a.t-b.t);
-  session.smoke=session.events.filter(e=>e.kind==='smoke'&&e.x>=0&&e.z>=0&&e.x<current.width&&e.z<current.height);
+  return changes;
  }
  function smokeAtCursor(){
   if(!checked('mSmoke'))return [];
@@ -6679,11 +6724,10 @@ const combined=(()=>{
   return result;
  }
  function filter(){
-  visibleEvents=session.events.filter(e=>{
-   const team=session.tracks[e.id]?.team||e.team;
-   return !team||enabled(team);
-  });
-  filtered=visibleEvents.filter(e=>e.kind===el('mKind').value);
+  visibleEvents=session.events.filter(e=>shown(session.tracks[e.id]||e));
+  const kind=el('mKind').value;
+  filtered=kind==='zone'?zoneEvents():kind==='checkpoint'?session.checkpoints.map(t=>({t,kind})):
+   visibleEvents.filter(e=>e.kind===kind);
   eventIndex=-1;heatCache=null;
   const ticks=el('mTicks'),c=ticks.getContext('2d');
   ticks.width=1000;ticks.height=40;
@@ -6730,7 +6774,7 @@ const combined=(()=>{
   if(mode==='presence'){
    const step=Math.max(1000,Math.ceil((time-start)/120));
    for(let t=time;t>=start;t-=step)for(const u of session.tracks){
-    if(!u.ground||!enabled(u.team))continue;
+    if(!u.ground||!shown(u))continue;
     const p=sample(u,t);if(p)add(p,1);
    }
   }else for(let i=upper(visibleEvents,start-1);i<visibleEvents.length&&visibleEvents[i].t<=time;i++){
@@ -6762,7 +6806,7 @@ const combined=(()=>{
     Object.assign(p,moved);
    }
    points.push(p);
-   if(enabled(u.team))view.push(p);
+   if(shown(u))view.push(p);
   }
   const smoke=smokeAtCursor();
   const fast=running||!!drag?.moving;
@@ -6854,9 +6898,10 @@ const combined=(()=>{
   el('mEdits').hidden=!moves.size;
   el('mRestore').disabled=!moves.has(selected);
   text('mModelNote',moves.size?moves.size+' moved · Hollow dots show recorded positions. Events stay recorded.':'Tap to highlight coverage. Drag a symbol or name to try a move.');
-  const stats=['blue','red'].filter(enabled).map(team=>(team==='blue'?'Blue ':'Red ')+view.filter(p=>p.team===team).length+' active'+(session.live?' · '+(hp[team]?'−':'')+Number(hp[team].toFixed(1))+' HP':'')+' · '+loss[team]+' lost');
+  const stats=['blue','red'].filter(enabled).map(team=>(player.value?player.value+' · ':team==='blue'?'Blue ':'Red ')+view.filter(p=>p.team===team).length+' active'+(session.live?' · '+(hp[team]?'−':'')+Number(hp[team].toFixed(1))+' HP':'')+' · '+loss[team]+' lost');
   text('mStats',stats.join('\n'));
-  text('mUnit',focus?session.tracks[selected].label+' · '+session.tracks[selected].glyph.name+' · '+focus.hp.toFixed(1)+' HP'+(focus.spotted?' · Detected':''):session.tracks[selected]?session.tracks[selected].label+' · off map or inactive':'');
+  const track=session.tracks[selected],label=track?.player?track.player+' · '+track.label:track?.label;
+  text('mUnit',focus?label+' · '+track.glyph.name+' · '+focus.hp.toFixed(1)+' HP'+(focus.spotted?' · Detected':''):track?label+' · off map or inactive':'');
   el('mSelection').hidden=el('mClear').disabled=selected===-1;
   el('mRestore').hidden=selected===-1;
   el('mModel').disabled=!view.length&&!smoke.length;
@@ -7112,6 +7157,7 @@ const combined=(()=>{
   el('mRadar').options[0].textContent='Recorded';
   text('mStock','');text('mDetected','');
   pause();if(session)setPlayback();session=null;view=[];filtered=[];visibleEvents=[];heatCache=null;
+  player.replaceChildren();
   el('mLog').replaceChildren();el('mLog').source=null;canvas.hidden=true;canvas.width=0;muted.width=0;el('mTicks').width=0;
   for(const id of ['mStats','mUnit','mTime','mSmokeCount','mModelNote','mCoverageNote'])text(id,'');
   el('mStamp').value='';
@@ -7204,11 +7250,15 @@ const combined=(()=>{
  el('mClear').onclick=()=>{selected=-1;render()};
  el('mModel').onclick=analyze;el('mReturn').onclick=()=>resume();
  el('matchOptions').onchange=e=>{
+  if(e.target===player){
+   el('mBlue').checked=!player.value||player.value.startsWith('Blue ');
+   el('mRed').checked=!player.value||player.value.startsWith('Red ');
+  }else if(e.target===el('mBlue')||e.target===el('mRed'))player.value='';
   if(e.target===el('mSmoke')||e.target===el('mAgainst')||e.target===el('mRadar'))resetView();
   if(e.target===el('mRefresh'))adaptive=32;
   if(e.target===el('mCoverageTeam')||e.target===el('mRefresh')){render();return}
   filter();
-  if(selected>=0&&!enabled(session.tracks[selected].team))selected=-1;
+  if(selected>=0&&!shown(session.tracks[selected]))selected=-1;
   render();
  };
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){pause();render()}});

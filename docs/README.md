@@ -13,6 +13,11 @@ Open replay reads one original match ZIP at a time. The viewer supports replay
 format version 1 across several game versions. Play or drag to a time, tap a
 unit or jump to an event. Drag a dot or name to try a move while the match plays.
 Hollow dots mark original positions. Reset all moves restores recorded locations.
+Use **All players** to pick a team slot and isolate its units, events and heat.
+Passengers appear on foot when the recording supplies their unload position.
+The Buildings layer includes industrial structures and cooling towers.
+Sight uses their sampled heights. Some footprints are inferred from terrain
+data and have no garrison or destruction controls.
 Wide views show simplified NATO-style symbols based on the equipped variant.
 Light AA emphasizes short-range air defenses and helicopters. Heavy AA emphasizes
 SAMs, fixed-wing aircraft and drones at both altitudes. Other markers stay selectable.
