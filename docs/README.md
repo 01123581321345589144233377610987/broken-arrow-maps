@@ -9,6 +9,15 @@ Save plan downloads a local JSON file containing the layout and annotations. Loa
 restores a saved map. Export PNG captures the current map view at high resolution.
 Keep plan files private if you include sensitive information.
 
+In Units, select a marker and set Facing clockwise from north or Face target.
+Choose an opposing unit under Against to estimate direct damage in ten seconds
+and time to kill from the current positions. Use Loadout to distinguish options.
+Game icons load as needed. Choose NATO-style symbols under Labels for an alternative.
+On GitHub Pages, open an invitation or use Units > Join room. The host runs
+Start Online Map Room.cmd and keeps it open. Anyone with the link can edit units.
+Only placements are shared. Smoke, building edits, targeting and zoom stay local.
+Use Save plan before leaving. The downloaded map works offline in solo mode.
+
 Open replay reads one original match ZIP at a time. The viewer supports replay
 format version 1 across several game versions. Play or drag to a time, tap a
 unit or jump to an event. Drag a dot or name to try a move while the match plays.
@@ -20,7 +29,7 @@ Passengers appear on foot when the recording supplies their unload position.
 The Buildings layer includes industrial structures and cooling towers.
 Sight uses their sampled heights. Some footprints are inferred from terrain
 data and have no garrison or destruction controls.
-Grouped NATO symbols show the most common roles and a total for each group.
+Grouped game icons show representative units and a total for each group.
 Tap a group for its unit list or choose **Zoom** to separate its members.
 Light AA emphasizes short-range air defenses and helicopters. Heavy AA emphasizes
 SAMs, fixed-wing aircraft and drones at both altitudes. Other markers stay selectable.

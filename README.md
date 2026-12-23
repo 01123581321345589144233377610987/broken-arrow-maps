@@ -6,6 +6,14 @@
 
 Choose a map, then select **Units** to place a formation or **Vision** to check a sight line. The viewer reads replay and plan files locally in your browser.
 
+### Join a shared map
+
+Open your host's GitHub Pages invite, or choose **Units → Join room** and paste the link. You only need a browser. Place units, drag markers or change their facing. Everyone with the invite can edit the roster. **Against** selects a target for your own damage and time-to-kill estimate. These estimates assume stationary units at full health.
+
+The host runs the separate MapCombat online launcher and keeps it open. The temporary Cloudflare connection carries unit placements and edits. Your zoom, targets, sketches, smoke and building edits stay local. Use **Save plan** to keep a copy before leaving. If the host restarts, ask for a new invitation.
+
+Game icons load on demand. Use **Labels** to switch to names or NATO-style symbols. The offline release may be older than the live viewer.
+
 ## Use the maps offline
 
 1. Download `Broken_Arrow_Maps_GitHub.zip` under **Assets** on the release page.
