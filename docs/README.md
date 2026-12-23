@@ -9,10 +9,12 @@ Save plan downloads a local JSON file containing the layout and annotations. Loa
 restores a saved map. Export PNG captures the current map view at high resolution.
 Keep plan files private if you include sensitive information.
 
-In Units, select a marker and set Facing clockwise from north or Face target.
-Choose an opposing unit under Against to estimate direct damage in ten seconds
-and time to kill from the current positions. Use Loadout to distinguish options.
-Game icons load as needed. Choose NATO-style symbols under Labels for an alternative.
+In Units, place opposing units and select the shooter's game icon.
+Choose a placed enemy under Against, then select a weapon and round under Weapon.
+First hit shows the damage of one landed round against the target at full health.
+The 10-second estimate, time to kill (TTK) and attack coverage follow that choice.
+Auto combines eligible weapons. Standard targets only show coverage.
+Use Loadout to change equipment. Set Facing clockwise from north or use Face target.
 On GitHub Pages, open an invitation or use Units > Join room. The host runs
 Start Online Map Room.cmd and keeps it open. Anyone with the link can edit units.
 Only placements are shared. Smoke, building edits, targeting and zoom stay local.
@@ -20,7 +22,7 @@ Use Save plan before leaving. The downloaded map works offline in solo mode.
 
 Open replay reads one original match ZIP at a time. The viewer supports replay
 format version 1 across several game versions. Play or drag to a time, tap a
-unit or jump to an event. Drag a dot or name to try a move while the match plays.
+unit or jump to an event. Drag an icon to try a move while the match plays.
 Drop the unit back on its hollow dot or choose **Follow recording** to resume its path.
 **Reset all moves** restores all recorded locations.
 Use **Highlight players** to check one or more team slots. **Only checked**
@@ -33,9 +35,7 @@ Grouped game icons show representative units and a total for each group.
 Tap a group for its unit list or choose **Zoom** to separate its members.
 Light AA emphasizes short-range air defenses and helicopters. Heavy AA emphasizes
 SAMs, fixed-wing aircraft and drones at both altitudes. Other markers stay selectable.
-SF marks special operations. Crosshairs mark snipers. Select for name and role.
-Unrecognized loadouts use the base unit symbol.
-Use Markers to override automatic labeling and Symbol key for role definitions.
+Select an icon for the name and role. Unrecognized loadouts use the base unit icon.
 Ground opens first. Light AA uses a helicopter at 60 m. Heavy AA compares SAMs
 against low (200 m) or high (800 m) aircraft and includes a SEAD target option.
 Yellow eyes estimate detection of actual targets on the chosen layer by either
@@ -103,7 +103,7 @@ only. The shaded areas sample terrain and height. Placed targets get individual 
 The gold eye marks a unit seen
 by an opposing observer on this layer. An active radar can be in
 anti-radiation missile range without being visually spotted.
-Aircraft weapon ranges use compatible armament options. The board does not predict hits.
+Aircraft weapon ranges use compatible armament options. Estimates assume stationary units.
 Placements stay in this tab until removed or the page is reloaded.
 Turn on Vision to place an observer and inspect a target. Select Heavy AA to compare aircraft altitudes.
 Terrain and sight lines are estimates.

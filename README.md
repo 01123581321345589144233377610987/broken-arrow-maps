@@ -8,11 +8,19 @@ Choose a map, then select **Units** to place a formation or **Vision** to check 
 
 ### Join a shared map
 
-Open your host's GitHub Pages invite, or choose **Units → Join room** and paste the link. You only need a browser. Place units, drag markers or change their facing. Everyone with the invite can edit the roster. **Against** selects a target for your own damage and time-to-kill estimate. These estimates assume stationary units at full health.
+Open your host's GitHub Pages invite, or choose **Units → Join room** and paste the link. You only need a browser. Place units, drag markers or change their facing. Everyone with the invite can edit the roster.
 
-The host runs the separate MapCombat online launcher and keeps it open. The temporary Cloudflare connection carries unit placements and edits. Your zoom, targets, sketches, smoke and building edits stay local. Use **Save plan** to keep a copy before leaving. If the host restarts, ask for a new invitation.
+The host runs the separate MapCombat online launcher and keeps it open. The temporary Cloudflare connection carries unit placements and edits. Your zoom, targets, weapon selections, sketches, smoke and building edits stay local. Use **Save plan** to keep a copy before leaving. If the host restarts, ask for a new invitation.
 
-Game icons load on demand. Use **Labels** to switch to names or NATO-style symbols. The offline release may be older than the live viewer.
+### Compare weapons
+
+1. In **Units**, place units on opposing teams and select the shooter's game icon.
+2. Under **Against**, choose a placed enemy. Standard targets only show coverage.
+3. Under **Weapon**, pick a gun and round to see damage from one landed hit, estimated HP lost in 10 seconds and time to kill (TTK). **Auto · All weapons** combines eligible weapons.
+
+Estimates assume stationary units at full health. Move either unit or turn the target to compare positions and armor. A dash means the model could not reach a kill within 180 seconds.
+
+Units and replays use game icons only. Tap a group to select a member. The offline release may be older than the live viewer.
 
 ## Use the maps offline
 
